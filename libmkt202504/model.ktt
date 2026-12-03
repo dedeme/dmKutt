@@ -117,14 +117,15 @@ refs = \m, Closes, Params -> {
 ///   model  : Model.
 ///   dateIx : Index of 'Closes' corresponding to the 'rref' date, or -1 if
 ///            it is missing.
-///   rref   : Real reference value, or -1.0 if it is missing.
+///   rref   : Real reference values, or -1 if it is missing.
+///   Data   : Data to make calculus. Usually is [].
 ///   Closes : Company closes.
 ///            These closes must be regularized (without -1.0 values).
 ///   Params : Parameter values.
-//: [(model)if[f][f]|(rRefs)]
-realRefs = \m, dateIx, rref, Closes, Params -> {
+//: [(model)if[f][f][f]|(rRefs)]
+realRefs = \m, dateIx, rref, Data, Closes, Params -> {
   fn = switch (m.id) {
-//    "APRX": appr.realRefs;
+    "APRX": appr.realRefs;
 //    "APRX2": appr2.realRefs;
 //    "APRX3": appr3.realRefs;
 //    "ME": ea.realRefs;
@@ -137,11 +138,11 @@ realRefs = \m, dateIx, rref, Closes, Params -> {
 //    "SS_BB": uudd.realRefs;
     "SSBB0": uudd0.realRefs;
     "SSBB2": uudd2.realRefs;
-//    "SSQF": uuqf.realRefs;
+    "SSQF": uuqf.realRefs;
     default: throw (
-        []/[if[f][f]|(rRefs)]/,
+        []/[if[f][f][f]|(rRefs)]/,
         "Real references of model " + m.id + " not found"
       );
   };
-  return fn(dateIx, rref, Closes, Params);
+  return fn(dateIx, rref, Data, Closes, Params);
 };

@@ -1,0 +1,92 @@
+// Copyright 21-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Summary page.
+
+import "libdm/svrp";
+import "data/evE";
+import "data/upRs";
+import "data/smmRc";
+import "db";
+import "cts";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      Summary = []/(smmRc)/;
+      for (mdId = dic.keys(cts.ParamBases())) {
+        avg, last = bestPon(mdId);
+        diary, weekly, monthly = deviations(mdId);
+        Summary.push(smmRc.new(mdId, avg, last, diary, weekly, monthly));
+      }
+      return svrp.mk({
+        Summary: arr.toJs(
+            Summary,
+            smmRc.toJs
+          )
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};
+
+// Returns 'best average' and 'best last value'.
+_
+//: [s|[.ff]]
+bestPon = \mdId -> {
+  Rs = [. -1.0, -1.0];
+  for (:evE e = db.read("daily", arr.peek(db.dates("daily")), mdId)) {
+    a = e.avg[upRs.pon];
+    if (a > Rs[0]) Rs[0] = a;
+    l = e.eval[upRs.pon];
+    if (l > Rs[1]) Rs[1] = l;
+  }
+  return Rs;
+};
+
+// Returns deviations: diary, weekly and monthly.
+_
+//: [s|[.fff]]
+deviations = \mdId -> {
+  Rs = [-1.0, -1.0, -1.0];
+  invN = arr.size(cts.ParamBases()[mdId]) == 1
+    ? cts.evalSteps
+    : cts.evalSteps * cts.evalSteps
+  ;
+  // Sum total of investor postions deviations is divided by the number
+  // of investor and by 1/2 of amplitude maxValue - minValue.
+  // As values are positions maxValue - minValue is equals to invN - 1.
+  deviationDivisor = math.itof(invN * (invN - 1)) / 2.0;
+
+  for (i, p = cts.periods()) {
+    :arr Dates = db.dates(p);
+    datesN = math.itof(Dates.size());
+
+    PosPeriods = []/[i]/; // array[datesN][invN]
+    for (d = Dates) {
+      DateVals = db.read(p, d, mdId);
+      Pairs = []/[. if]/;
+      for (i, :evE e = DateVals) Pairs.push([. i, e.avg[upRs.pon]]);
+      Pairs.sort(\P1, P2 -> return P1[1] > P2[1];);
+      PosPeriod = arr.new(0, invN);
+      for (i, P = Pairs) PosPeriod[P[0]] = i;
+      PosPeriods.push(PosPeriod);
+    }
+
+    Sums = arr.new(0, invN);
+    for (Pp = PosPeriods) for (i, p = Pp)
+      Sums[i] += p;
+    Avgs = arr.new(0.0, invN);
+    for (i, s = Sums) Avgs[i] = math.itof(s) / datesN;
+    Devs = arr.new(0.0, invN);
+    for (Pp = PosPeriods) for (i, p = Pp)
+      Devs[i] += math.abs(math.itof(p) - Avgs[i]);
+
+    sumV = [0.0];
+    for (d = Devs) sumV! += d;
+    Rs[i] = sumV! / deviationDivisor;
+  }
+  return [. Rs[0], Rs[1], Rs[2]];
+};

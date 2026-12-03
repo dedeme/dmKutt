@@ -1,0 +1,78 @@
+// Copyright 12-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Charts page.
+
+import "libdm/svrp";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "data/operation";
+import "data/operations";
+import "data/historic";
+import "cts";
+import "net";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      type = js.rs(Rq\type);
+      nInputs = js.ri(Rq\nInputs);
+      inv = js.ri(Rq\inv);
+
+      year = time.now().toStr()[:4];
+
+      creationDate = creationTb.read(type, nInputs, inv);
+      creationTm = time.fromStr(creationDate)!;
+      :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+
+      days, profits = opsTb.results(creationDate);
+      icash = switch(inv) {
+        0: cts.initialCash0;
+        1: cts.initialCash1;
+        2: cts.bet * math.itof(cts.nDaysOutput);
+        3: 2.0 * cts.bet * math.itof(cts.nDaysOutput);
+        default: throw ([]/f/, str.fmt("Investor %v not found.", [.inv]));
+      };
+      profitsPerc = profits * math.itof(days) / (icash * 365.0);
+
+      :arr AllYears = operationsDb.years(type, nInputs, inv);
+      :arr Years = AllYears.size() > 2 ? AllYears[-2:] : AllYears;
+
+      :operations opsTb0 = operationsDb.read(type, nInputs, inv, Years[0]);
+      profitsV = [opsTb0.profits];
+      Buys = {}/f/;
+      for (:operation o = opsTb0.Portfolio) Buys.put(o.nick, o.total);
+      Historic = []/(historic)/;
+      for (y = Years) {
+        :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+        for (:operation o = opsTb.Ops) {
+          if (o.isSale) profitsV! += o.total - Buys[o.nick];
+          else Buys.put(o.nick, o.total);
+
+          :time date = time.fromStr(o.date)!;
+          days = date.dfDays(creationTm);
+          profitsRatio = profitsV! / icash;
+          profitsYearRatio = profitsRatio * math.itof(days) / 365.0;
+
+          Historic.push(historic.new(
+            o.isSale, o.date, o.nick, o.stocks, o.price, o.total,
+            profitsV!, profitsRatio, profitsYearRatio
+          ));
+        }
+      }
+      return svrp.mk({
+        creationDate: js.ws(creationDate),
+        profits: js.wf(profits),
+        profitsPerc: js.wf(profitsPerc),
+        Historic:
+          Historic
+            .reverse()
+            .take(1000)
+            .toJs(historic.toJs)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

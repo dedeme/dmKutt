@@ -1,0 +1,27 @@
+// Copyright 23-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Record of summary report.
+
+/// Type of evaluation table entry.
+(smmRc) [. sfffff];
+
+/// Constructor.
+///   mdId   : Model identifier.
+///   avg    : Points average.
+///   last   : Last points.
+///   daily  : Deviation diary.
+///   weekly : Deviation weekly.
+///   monthly: Deviation monthly.
+//: [. sfffff]
+new : mdId, avg, last, daily, weekly, monthly;
+
+//: [(smmRc)|s]
+toJs = \o -> return js.wa([
+    js.ws(o[mdId]),
+    js.wf(o[avg]),
+    js.wf(o[last]),
+    js.wf(o[daily]),
+    js.wf(o[weekly]),
+    js.wf(o[monthly])
+  ]);;

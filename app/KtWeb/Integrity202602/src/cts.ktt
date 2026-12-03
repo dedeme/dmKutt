@@ -1,0 +1,16 @@
+// Copyright 10-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libdm/svrp";
+
+/// Application name.
+appName = "Integrity";
+/// Application version.
+version = "202602";
+/// Data version.
+dataVersion = "202505";
+/// Data file.
+//: [|s]
+dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;

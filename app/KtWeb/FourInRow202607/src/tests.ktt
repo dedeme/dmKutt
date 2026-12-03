@@ -1,0 +1,13 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests management.
+
+import "league";
+
+/// Starts tests.
+//: [ | ]
+run = \ -> {
+  league.run();
+};
+

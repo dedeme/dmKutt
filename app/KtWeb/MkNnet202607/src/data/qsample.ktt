@@ -1,0 +1,142 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Market machine input-output for training.
+
+import "cts";
+import "ocquote";
+
+(qsample) [. s[b][b]];
+
+/// Constructor
+///   date   : Date of the buy operation (the last one).
+///   Inputs : Array with several elements and values 0.0 or 1.1.
+///   Outputs: Array with only one element and value 0.0 or 1.1.
+//: (qsample)
+new: date, Inputs, Output;
+
+/// Constructor of qsample for 'mch' from [(ocquote)].
+///   mch       : Machine type (one of cts.mchTypes)
+///   Qs        : Array of (ocquote).
+///               Its size is at least nInputs + daysOutput + 1.
+///   ix        : Index to start getting inputs.
+///   nInputs   : Number of inputs (closes).
+///   daysOutput: Days to wait for result (opens).
+///   ratioOk   : Ratio to calculate Output.
+///               Ok if increment is greater than 'ratioOk'.
+//: [ s[(ocquote)]iiif | (qsample) ]
+fromQuotes = \mch, :arr Qs, ix, nInputs, daysOutput, ratioOk -> {
+  endInputs = ix + nInputs;
+  Is = inputsFromQuotes(mch, Qs, ix, endInputs);
+  :ocquote sale = Qs[endInputs + daysOutput];
+  :ocquote buy = Qs[endInputs];
+  return new(
+    buy.date, Is, [sale.open > buy.open * (1.0 + ratioOk) ? true : false]
+  );
+};
+
+/// Returns Inputs array of a (qsample) from quotes array.
+/// It works with close values of 'Qs', transforming each input in
+/// 'close < avg ? 0.0 : 1.0;)', where 'avg' is the closes average.
+///   mch  : Machine type (one of cts.mchTypes)
+///   Qs   : Quotes to transform.
+///   begin: Index to start getting inputs.
+///   end  : Index (excusive) to end getting inputs.
+//: [ s[(ocquote)]ii | [b] ]
+inputsFromQuotes = \mch, :arr Qs, begin, end -> {
+  R = [false];
+
+  c0 = [Qs[0][ocquote.close]];
+  for (i = begin+1 : end) {
+    c = Qs[i][ocquote.close];
+    R.push(c > c0! ? true : false);
+    c0! = c;
+  }
+
+  return R;
+};
+
+//: [ [. siii[[(ocquote)]]iifs] | [(qsample)] ]
+mkItFn = \Gen -> {
+  mch, ico, icoN, iq, Qss, nInputs, daysOutput, ratioOk, date = Gen;
+  if (iq < 0) return [];
+  :ocquote oq = Qss[ico][iq + nInputs + daysOutput];
+  if (oq.date <= date) return [];
+
+  r = fromQuotes(mch, Qss[ico], iq, nInputs, daysOutput, ratioOk);
+
+/* Test
+if (r[Output]! > 0.1) {
+  sys.println(arr.toJs(Qss[ico][iq:iq + nInputs], \oc -> return sys.toStr(oc);));
+  sys.println(arr.toJs(Qss[ico][iq + nInputs:iq + nInputs + daysOutput+1], \oc -> return sys.toStr(oc);));
+
+  sys.println(arr.toJs(r[Inputs], \i -> return js.wf(i);));
+  sys.println(arr.toJs(r[Output], \i -> return js.wf(i);));
+
+}
+*/
+
+  Gen[1] += 1;
+  if (Gen[1] >= icoN) {
+    Gen[3] -= 1;
+    Gen[1] = 0;
+  }
+
+  return [r];
+};
+
+/// Makes an iterator from [(ocquote]] of several companies.
+/// Companies must have 'cts.historicQuotes' number of quotes.
+///   mch       : Machine type (one of cts.mchTypes)
+///   Qss: Quotes of several companies from before to after.
+///   nInputs: Closes to process.
+///   daysOutput: Opens to process.
+///               e.g: From a Monday (buy) to the next Monday (sale), days are 5.
+///   ratioOk   : Ratio to make the output equals to 1.0.
+///   date      : Last sale date already processed.
+//: [ s[[(ocquote)]]iifs | [! (qsample)] ]
+mkIt = \mch, :arr Qss, nInputs, daysOutput, ratioOk, date -> {
+  // Samples will be taken 0 <= i < iN
+  iq = cts.historicQuotes - nInputs - daysOutput - 1;
+
+  return iter.new([.
+      [. mch, 0, Qss.size(), iq, Qss, nInputs, daysOutput, ratioOk, date],
+      mkItFn
+    ]);
+};
+
+/// Makes an array from [(ocquote]] of several companies.
+/// Qsample's are corrected, putting outputs to 0.0 when the same imputs
+/// return different outputs.
+/// Companies must have 'cts.historicQuotes' number of quotes.
+///   mch       : Machine type (one of cts.mchTypes)
+///   Qss       : Quotes of several companies from before to after.
+///   nInputs   : Closes to process.
+///   daysOutput: Opens to process.
+///               e.g: From a Monday (buy) to the next Monday (sale), days are 5.
+///   ratioOk   : Ratio to make the output equals to 1.0.
+///   date      : Last sale date already processed.
+//: [ s[[(ocquote)]]iifs | [(qsample)] ]
+mkArr = \mch, :arr Qss, nInputs, daysOutput, ratioOk, date -> {
+  R = []/(qsample)/;
+  for (Qs = Qss) {
+    for (i = cts.historicQuotes - nInputs - daysOutput - 1:0:-1) {
+      :ocquote oq = Qs[i + nInputs + daysOutput];
+      if (oq.date <= date) break;
+
+      r = fromQuotes(mch, Qs, i, nInputs, daysOutput, ratioOk);
+      for (rqs = R) if (rqs[Inputs] == r[Inputs] & rqs[Output] != r[Output]) {
+        rqs[Output] = [false];
+        r[Output] = [false];
+      }
+      R.push(r);
+    }
+  }
+  return R;
+};
+
+//: [ (qsample) | s]
+toJs = \q -> return js.wa([
+    arr.toJs(q[Inputs], js.wb),
+    arr.toJs(q[Output], js.wb)
+  ]);;

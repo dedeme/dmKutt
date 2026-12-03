@@ -1,0 +1,24 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Data path.
+/// s
+dataPath = "/home/deme/.dmKuttApp/app/neural/12-fourInRow5";
+
+/// Machines path.
+/// s
+machinesPath = "/home/deme/.dmKuttApp/app/neural/12-fourInRow5/mchs";
+
+/// Html page path.
+htmlPath = "/var/www/html/fourInRow5/index.html";
+
+/// League players number.
+playersNumber = 40;
+
+/// Number of keep players
+keptPlayers = 40;
+
+/// Rounds by season.
+journeysBySeason = 20;

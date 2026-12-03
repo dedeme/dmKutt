@@ -195,7 +195,7 @@ historicUpdate = \ -> {
 
   // Update Closes and Refs (including initRefs)
   for (:co c = SelCos) {
-    err = qspr.updateClosesAndRefs(c.nick, fns.isSelected(c.nick));
+    err = qspr.updateClosesAndRefs(c.nick, true);
     if (err != "") log.error(err);
   }
 
@@ -218,6 +218,9 @@ historicUpdate = \ -> {
 
   // Create fixed incomes auctions table
   qspr.createFxAuctionsTb();
+
+  // Update dividends
+  qspr.updateDivs();
 };
 _
 //: [|]
@@ -265,6 +268,13 @@ finalQuotesUpdate = \ -> {
   log.warning("Quotes update");
   qspr.updateFinalQuotes();
   qspr.updateOpportunityCosts();
+  // Update Closes and Refs
+  :cos cs = cosTb.read();
+  SelCos = arr.filter(cs.Cos, \:co c -> return c.isSelected;);
+  for (:co c = SelCos) {
+    err = qspr.updateClosesAndRefs(c.nick, false);
+    if (err != "") log.error(err);
+  }
 };
 
 // Update diariesDb and profitsDb.
@@ -304,7 +314,12 @@ closeAccountingYear = \ -> {
     :profitsEntry e = arr.peek(profitsDb.read(dataYear2));
     profitsDb.write(
       currentYear,
-      [profitsEntry.new(currentYear + "0101", e.total, e.acc, e.risk)]
+      [profitsEntry.new(
+        currentYear + "0101",
+        e.total - e.acc,
+        0.0,
+        e.risk - e.acc
+      )]
     );
   }
 };
@@ -325,6 +340,7 @@ start = \ -> {
   while () {
     :calendar cal = calendarTb.read();
     now = time.now();
+    hnow = time.hour(now);
     tmSleep = cal.isTimeToWatch(now)
       ? cts.schedulerWatchingTime
       : cts.schedulerSleepTime
@@ -335,26 +351,25 @@ start = \ -> {
     if (
       ( time.toStr(act.tm) != time.toStr(now) |
         time.hour(act.tm) <= cts.actHistoricStart
-      ) & time.hour(now) > cts.actHistoricStart
+      ) & hnow > cts.actHistoricStart
     ) {
       historicUpdate();
       activityTb.write(activity.newNow(cts.sleeping));
       continue;
     }
-
     if (cal.isMarketDay(now)) {
       if (act.actv == cts.sleeping) {                            // OPEN
         if (cal.isOpen(now)) {
           dailyActivate();
           activityTb.write(activity.newNow(cts.active));
-        } else if (time.hour(act.tm) <= 12 & time.hour(now) > 12) { // RE-UP
+        } else if (hnow > 12 & time.hour(act.tm) <= 12) { // RE-UP
           dailyActivate();
           dailyDeactivate();
-          if (time.hour(now) > cts.actFinalQuotes) finalQuotesUpdate();
+          if (hnow > cts.actFinalQuotes) finalQuotesUpdate();
           activityTb.write(activity.newNow(cts.sleeping));
         } else if (
-          time.hour(act.tm) <= cts.actFinalQuotes &
-          time.hour(now) > cts.actFinalQuotes
+          hnow > cts.actFinalQuotes &
+          time.hour(act.tm) <= cts.actFinalQuotes
         ) {                                                     // FINAL QUOTES
           finalQuotesUpdate();
           activityTb.write(activity.newNow(cts.sleeping));

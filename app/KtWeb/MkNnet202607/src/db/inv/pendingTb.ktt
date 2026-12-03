@@ -1,0 +1,40 @@
+// Copyright 07-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Investor pending operations.
+/// Pending operations is an array of operations whose value 'stocks' is the
+/// number of stocks purchased, 'price' is '0' and 'total' is '0', and  where:
+///   If operation is sale, the date is the purchase one. The sale will be done
+///     when the number of operations between 'lastQuotesDate' and 'opDate'
+///     is greater or equals to cts.nDaysOutput.
+///   If operation is purchase, the date is the annotation one. The buy
+///     operation will be done when 'lastQuotesDate' > 'opDate'.
+
+import "cts";
+import "data/operation";
+
+_
+//: [ sii | s]
+path = \mchType, nInputs, inv -> return file.cat(
+    cts.dataPath(),
+    [mchType, js.wi(nInputs), "inv" + js.wi(inv), "pending.tb"]
+  );;
+
+/// Initialize table.
+//: [ sii | ]
+init = \mchType, nInputs, inv ->
+  file.write(path(mchType, nInputs, inv), "[]");;
+
+/// Reads pending operations.
+//: [ sii | [(operation)] ]
+read = \mchType, nInputs, inv ->
+  return arr.fromJs(
+    file.read(path(mchType, nInputs, inv)), operation.fromJs
+  );;
+
+/// Writes creation date.
+//: [ sii[(operation)] | ]
+write = \mchType, nInputs, inv, Ops ->
+  file.write(
+    path(mchType, nInputs, inv), arr.toJs(Ops, operation.toJs)
+  );;

@@ -1,0 +1,53 @@
+// Copyright 30-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Run tests.
+
+import "data/board";
+import "data/machine";
+
+/// Run tests.
+//: [ | ]
+run = \ -> {
+  {
+    Bd = board.fromMoves([3,3,2,3,1,3]);
+    sys.println(Bd.toStr());
+    sys.test(Bd.isWinner(3), false);
+    {
+      :board Bd2 = Bd.move(0);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(0), true);
+    }
+    {
+      :board Bd2 = Bd.move(4);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(4), true);
+    }
+    {
+      :board Bd2 = Bd.move(5);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(5), false);
+    }
+  }
+  {
+    Bd = board.fromMoves([3,4,4,3,5,5,5,6,6,6]);
+    sys.println(Bd.toStr());
+    sys.test(Bd.isWinner(3), false);
+    {
+      :board Bd2 = Bd.move(0);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(0), false);
+    }
+    {
+      :board Bd2 = Bd.move(4);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(4), false);
+    }
+    {
+      :board Bd2 = Bd.move(6);
+      sys.println(Bd2.toStr());
+      sys.test(Bd2.isWinner(6), true);
+    }
+  }
+};
+

@@ -237,6 +237,18 @@ update = \mdId, date, Prices, Accs, Refs -> {
   };
 
   modelPath = file.cat(cts.resultsDir(), [mdId]);
+
+  // Clean data base
+  for (p = cts.periods()) for (tp = cts.types()) {
+    :file path = modelPath.cat([p, tp]);
+    :arr Dates = file.dir(path);
+    if (Dates.size() > cts.historicDates) {
+      Dates.sort(\d1, d2 -> return d1 < d2;);
+      for (d = Dates[0 : Dates.size() - cts.historicDates])
+        file.del(path.cat([d]));
+    }
+  }
+
   for (tp = cts.types()) {
     data = arr.toJs(switch (tp) {
       "prices": Prices;

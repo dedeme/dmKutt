@@ -1,0 +1,275 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests simple test page.
+
+import "libgecko/gecko";
+import "libgecko/data";
+import "libgecko/action";
+import "libgecko/dialog";
+import "test2/rp";
+import "../gkmain";
+
+_
+url = "http://127.0.0.1:8008/GeckoCheck/test/click.html";
+
+/// Executes tests and prints in strdout a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "Page data"} -> if 'get' is 'page' or 'result'.
+///   rq: b64 JSON object with at least the next fields:
+///         'source' of type 's' -> Indicates group and page to text.
+///                                 For example: "testSimple".
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page", "result": pageInfo();
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+
+//  Generate the page information.
+//   RETURN: Response made for module 'rp'.
+//: [|s]
+pageInfo = \ -> {
+  err1 = gkmain.open();
+  if (err1 != "") return rp.error(err1);
+  gecko.go(url);
+
+  htmlOp, err2 = data.source();
+  if (err2 != "") return rp.error(err2);
+  html = htmlOp!;
+
+  id1Op, err3 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'d1\']"}'
+  );
+  if (err3 != "") return rp.error(err3);
+  id1 = id1Op!;
+
+  id2Op, err4 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'d2\']"}'
+  );
+  if (err4 != "") return rp.error(err4);
+  id2 = id2Op!;
+
+  btOp, err3a = data.element(
+    '{"using": "xpath", "value": "//button"}'
+  );
+  if (err3a != "") return rp.error(err3a);
+  bt = btOp!;
+
+  aOp, err4a = data.element(
+    '{"using": "xpath", "value": "//a"}'
+  );
+  if (err4a != "") return rp.error(err4a);
+  a = aOp!;
+
+  tx1aOp, err5 = data.visual(id1, "text");
+  if (err5 != "") return rp.error(err5);
+  tx1a = tx1aOp!;
+
+  tx2aOp, err6 = data.visual(id2, "text");
+  if (err6 != "") return rp.error(err6);
+  tx2a = tx2aOp!;
+
+  action.click(bt);
+
+  tx1bOp, err7 = data.visual(id1, "text");
+  if (err7 != "") return rp.error(err7);
+  tx1b = tx1bOp!;
+
+  tx2bOp, err8 = data.visual(id2, "text");
+  if (err8 != "") return rp.error(err8);
+  tx2b = tx2bOp!;
+
+  action.click(a);
+
+  tx1cOp, err9 = data.visual(id1, "text");
+  if (err9 != "") return rp.error(err9);
+  tx1c = tx1cOp!;
+
+  tx2cOp, err10 = data.visual(id2, "text");
+  if (err10 != "") return rp.error(err10);
+  tx2c = tx2cOp!;
+
+  // ALERT
+  divAlert = [""];
+  btAlert = [""];
+  txBefore = [""];
+  txAlert =[""];
+  txAfter = [""];
+  {
+    divAlertOp, err0 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'divAlert\']"}'
+    );
+    if (err0 != "") return rp.error(err0);
+    divAlert! = divAlertOp!;
+
+    btAlertOp, err1 = data.element(
+    '{"using": "xpath", "value": "//button[text()=\'Alert\']"}'
+    );
+    if (err1 != "") return rp.error(err1);
+    btAlert! = btAlertOp!;
+
+    txBeforeOp, err2 = data.visual(divAlert!, "text");
+    if (err2 != "") return rp.error(err2);
+    txBefore! = txBeforeOp!;
+
+    action.click(btAlert!);
+
+    txAlertOp, err3 = dialog.text();
+    if (err3 != "") return rp.error(err3);
+    txAlert! = txAlertOp!;
+
+    dialog.accept();
+
+    txAfterOp, err4 = data.visual(divAlert!, "text");
+    if (err4 != "") return rp.error(err4);
+    txAfter! = txAfterOp!;
+
+  }
+
+
+  // CONFIRM
+  divConfirm = [""];
+  btConfirm = [""];
+  txcBefore = [""];
+  txConfirm =[""];
+  txcYes = [""];
+  txcNo = [""];
+  {
+    divConfirmOp, err0 = data.element(
+    '{"using": "xpath", "value": "//div[contains(text(), \'Bef\')]"}'
+    );
+    if (err0 != "") return rp.error(err0);
+    divConfirm! = divConfirmOp!;
+
+    btConfirmOp, err1 = data.element(
+    '{"using": "xpath", "value": "//button[@id=\'btConfirm\']"}'
+    );
+    if (err1 != "") return rp.error(err1);
+    btConfirm! = btConfirmOp!;
+
+    txBeforeOp, err2 = data.visual(divConfirm!, "text");
+    if (err2 != "") return rp.error(err2);
+    txcBefore! = txBeforeOp!;
+
+    action.click(btConfirm!);
+
+    txConfirmOp, err3 = dialog.text();
+    if (err3 != "") return rp.error(err3);
+    txConfirm! = txConfirmOp!;
+
+    dialog.accept();
+
+    txYesOp, err4 = data.visual(divConfirm!, "text");
+    if (err4 != "") return rp.error(err4);
+    txcYes! = txYesOp!;
+
+    action.click(btConfirm!);
+
+    dialog.cancel();
+
+    txNoOp, err5 = data.visual(divConfirm!, "text");
+    if (err5 != "") return rp.error(err5);
+    txcNo! = txNoOp!;
+
+  }
+
+  // PROMPT
+  divPrompt = [""];
+  btPrompt = [""];
+  txpBefore = [""];
+  txPrompt =[""];
+  txPeter = [""];
+  txMary = [""];
+  txCancel = [""];
+  {
+    divPromptOp, err0 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'divPrompt\']"}'
+    );
+    if (err0 != "") return rp.error(err0);
+    divPrompt! = divPromptOp!;
+
+    btPromptOp, err1 = data.element(
+    '{"using": "xpath", "value": "//button[@id=\'btPrompt\']"}'
+    );
+    if (err1 != "") return rp.error(err1);
+    btPrompt! = btPromptOp!;
+
+    txBeforeOp, err2 = data.visual(divPrompt!, "text");
+    if (err2 != "") return rp.error(err2);
+    txpBefore! = txBeforeOp!;
+
+    action.click(btPrompt!);
+
+    txPromptOp, err3 = dialog.text();
+    if (err3 != "") return rp.error(err3);
+    txPrompt! = txPromptOp!;
+
+    dialog.accept();
+
+    txPeterOp, err4 = data.visual(divPrompt!, "text");
+    if (err4 != "") return rp.error(err4);
+    txPeter! = txPeterOp!;
+
+    action.click(btPrompt!);
+    dialog.setText("Mary");
+    dialog.accept();
+
+    txMaryOp, err4b = data.visual(divPrompt!, "text");
+    if (err4b != "") return rp.error(err4b);
+    txMary! = txMaryOp!;
+
+    action.click(btPrompt!);
+    dialog.cancel();
+
+    txCancelOp, err5 = data.visual(divPrompt!, "text");
+    if (err5 != "") return rp.error(err5);
+    txCancel! = txCancelOp!;
+
+  }
+
+
+  return rp.value(js.ws(
+    "SOURCE:\n" + html +
+    "\n\nIDS:\n" +
+    "\nId1: " + id1 +
+    "\nId2: " + id2 +
+    "\nButton: " + bt +
+    "\nLink: " + a +
+    "\n\nBEFORE CLICK:\n" +
+    "\nText1:" + tx1a +
+    "\nText2:" + tx2a +
+    "\n\nAFTER BUTTON CLICK:\n" +
+    "\nText1:" + tx1b +
+    "\nText2:" + tx2b +
+    "\n\nAFTER LINK CLICK:\n" +
+    "\nText1:" + tx1c +
+    "\nText2:" + tx2c +
+    "\n\nALERT:\n" +
+    "\nText before click:" + txBefore! +
+    "\nText of alert:" + txAlert! +
+    "\nText after click:" + txAfter! +
+    "\n\nCONFIRM:\n" +
+    "\nText before click:" + txcBefore! +
+    "\nText of confirm:" + txConfirm! +
+    "\nText after click yes:" + txcYes! +
+    "\nText after click No:" + txcNo! +
+    "\n\nPROMPT:\n" +
+    "\nText before click:" + txpBefore! +
+    "\nText of confirm:" + txPrompt! +
+    "\nText after click Peter:" + txPeter! +
+    "\nText after click Mary:" + txMary! +
+    "\nText after cancel:" + txCancel!
+
+  ));
+};

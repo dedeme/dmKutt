@@ -1,0 +1,88 @@
+// Copyright 21-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Initial real reference.
+
+/// Initial real reference type
+(initRef) [. ss[f]sf[f]];
+
+/// Constructor.
+///   nick  : Company nick.
+///   mdId  : Model identifier.
+///   Params: Model parameters.
+///   date  : First real reference date in format YYYYMMDD.
+///   ref   : Date reference.
+///   Data  : Data to make calculus. Usually is [].
+//: [. ss[f]sf[f]]
+new : nick, mdId, Params, date, ref, Data;
+
+/// Reads a reference from 'Rrefs'
+///   Rrefs: Initial real references array.
+///   nk   : Company nick.
+///   mId  : Company model id.
+///   Parms: Model parameters.
+///   RETURN: [
+///             0: date (First real reference date),
+///             1: ref (Reference of such date)
+///             2: Data (Data to make calculus. Usually is [])
+///           ]
+///           If data is missing returns ["", -1.0, []]
+//: [[(initRef)]ss[f]|[. sf[f]]]
+getRRef = \:arr Rrefs, nk, mId, Parms -> {
+  rrefOp = Rrefs.find(
+    \e -> return [. e[nick], e[mdId], e[Params]] == [. nk, mId, Parms];
+  );
+  return !rrefOp
+      ? [. "", -1.0, []/f/]
+      : [. rrefOp![date], rrefOp![ref], rrefOp![Data]]
+    ;
+};
+
+/// Sets a reference in place in 'Rrefs".
+/// Every other reference of 'nk' is deleted.
+///   Rrefs: Initial real references array.
+///   nk   : Company nick.
+///   mId  : Company model id.
+///   Parms: Model parameters.
+///   rdate: First real reference date.
+///   ref  : Reference of such date.
+///   Data : Data to make calculus. Usually is [].
+//: [[(initRef)]ss[f]sf[f]|]
+setRRef = \:arr Rrefs, nk, mId, Parms, rdate, ref, Data -> {
+  Rrefs.filterIn(\e -> return e[nick] != nk;);
+  Rrefs.push(new(nk, mId, Parms, rdate, ref, Data));
+};
+
+//: [(initRef)|s]
+toJs = \o -> return js.wa([
+    js.ws(o[nick]),
+    js.ws(o[mdId]),
+    arr.toJs(o[Params], js.wf),
+    js.ws(o[date]),
+    js.wf(o[ref]),
+    arr.toJs(o[Data], js.wf)
+  ]);;
+
+//: [s|(initRef)]
+fromJs = \j -> {
+  A = js.ra(j);
+
+  if (arr.size(A) == 5)
+    return [.
+      js.rs(A[nick]),
+      js.rs(A[mdId]),
+      arr.fromJs(A[Params], js.rf),
+      js.rs(A[date]),
+      js.rf(A[ref]),
+      []/f/
+    ];
+
+  return [.
+    js.rs(A[nick]),
+    js.rs(A[mdId]),
+    arr.fromJs(A[Params], js.rf),
+    js.rs(A[date]),
+    js.rf(A[ref]),
+    arr.fromJs(A[Data], js.rf)
+  ];
+};

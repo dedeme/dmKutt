@@ -11,7 +11,7 @@ buyFees = \amount -> return
         ? amount * 0.001
         : 9.75
     ) +
-    amount * 0.00003 +       // market
+    1.0 +                      // market
     0.11 +                   // Execution fee
     amount * 0.002           // tobin
   ;;
@@ -33,7 +33,7 @@ sellFees = \amount -> return
         ? amount * 0.001
         : 9.75
     ) +
-    amount * 0.00003 +       // market
+    1.0 +                     // market
     0.11                    // Execution fee
   ;;
 

@@ -1,0 +1,32 @@
+// Copyright 24-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Stocks diary annotation.
+
+/// Annotation type
+(ann) [. ibssiff];
+
+/// Constructor
+///   id: Identifier.
+///   isSell: 'true' if annotation is a sale. Otherwise (existences or buy) is false.
+///   date: Date of annotation.
+///   nick: Company nick
+///   stocks: Annotation stocks. Its value must be > 0.
+///   price: Price of each stock. Its value must be >= 0.
+///   cash: Total value of operation. Its value must be >= 0 and include fees.
+//: [. ibssiff]
+mk : id, isSell, date, nick, stocks, price, cash;
+
+//: [s|(ann)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[id]),
+    js.rb(A[isSell]),
+    js.rs(A[date]),
+    js.rs(A[nick]),
+    js.ri(A[stocks]),
+    js.rf(A[price]),
+    js.rf(A[cash])
+  ];
+};

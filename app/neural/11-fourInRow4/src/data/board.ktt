@@ -1,0 +1,193 @@
+// Copyright 30-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// fourInRow board. (Immutable object)
+///
+/// (board) has two fields: Board array, keeping position of discs. and Machine
+/// array, with inputs for neural machines.
+///
+/// Board array format is:
+///   0|       |
+///   1|       |
+///   2|       |
+///   3|       |
+///   4|       |
+///   5|       |
+///     0123456
+///
+/// Each cell can be:
+///   1: Occupied by white disc.
+///   0: Occupied by black disc.
+///   2: Without occupiyng.
+///
+/// Machine array has 42 elements with values 0.0 (white disc), 1.0 (black
+/// disc) and 0.5 (without disc):
+
+(board) [. [[i]][f]b];
+
+/// Constructor. Do not use directly, use: new, fromMoves or fromJs.
+///   Bd     : Board array
+///   Mch    : Machine array
+///   iswhite: 'true' if the next move is for white disc.
+//: (board)
+new0 : Bd, Mch, isWhite;
+
+_
+newBoard = []/(board)/;
+
+/// Creates an empty board.
+//: [ | (board) ]
+new = \ -> {
+  if (!newBoard) {
+    B = []/[i]/;
+    for (i = 0:6) B.push(arr.new(2, 7));
+    M = arr.new(0.5, 42);
+    newBoard.push([. B, M, true]);
+  }
+  return newBoard!;
+};
+
+/// Creates a board after 'Mvs' moves.
+//: [ [i] | (board)]
+fromMoves = \Mvs -> {
+  BdV = [ new() ];
+  for (m = Mvs) BdV! = move(BdV!, m);
+  return BdV!;
+};
+
+/// Returns a deep copy of Bd.
+//: [ (board) | (board) ]
+copy = \bd -> {
+  newB = []/[i]/;
+  for (:arr Row = bd[Bd]) newB.push(Row.copy());
+  return [. newB, arr.copy(bd[Mch]), bd[isWhite]];
+};
+
+/// Returns a representation of bd.
+//: [ (board) | s]
+toStr = \bd -> {
+  //: [ i | s]
+  toS = \ch -> return ch == 1
+    ? "\u26AA"
+    : ch == 0
+      ? "\u26AB"
+      : "  "
+  ;;
+
+  return arr.map(
+    bd[Bd],
+    \:arr l -> return "|" + l.map(\ch -> return toS(ch);).join("") + "|";
+  ).join("\n") +
+  "\n --------------" +
+  "\n 0 1 2 3 4 5 6"
+  ;
+};
+
+/// Serializes 'b'.
+//: [ (board) | s ]
+toJs = \bd -> return js.wa([
+  arr.toJs(bd[Bd], \Row -> return arr.toJs(Row, js.wi);),
+  arr.toJs(bd[Mch], \n -> return js.wf2(n, 8);),
+  js.wb(bd[isWhite])
+  ]);;
+
+/// Restores JSONized 'board'.
+//: [ s | (board) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    arr.fromJs(A[Bd], \rowJ -> return arr.fromJs(rowJ, js.ri);),
+    arr.fromJs(A[Mch], js.rf),
+    js.rb(A[isWhite])
+  ];
+};
+
+/// Returns true if the move 'mv' is posible.
+///   Bd: Board.
+///   mv: Value [0-6].
+//: [ (board)i | b ]
+canMove = \bd, mv -> return bd[Bd][0][mv] == 2;;
+
+/// Returns a deep copy of Board with the move 'mv' done.
+/// If 'mv' is not possible, throw an exception.
+///   Bd     : Board.
+///   mv     : Value [0-6].
+//: [ (board)i | (board) ]
+move = \bd, mv -> {
+  newBd = copy(bd);
+  rV = [6];
+  B = newBd[Bd];
+  for (r = 0:6) if (B[r][mv] != 2) {
+    rV! = r;
+    break;
+  }
+  rowToChange = rV! - 1;
+  if (rowToChange < 0)
+    throw str.fmt("Move '%v' no valid because board is complete", [. mv]);
+
+  if (bd[isWhite]) {
+    B[rowToChange][mv] = 1;
+    newBd[Mch][rowToChange * 7 + mv] = 1.0;
+    newBd[isWhite] = false;
+  } else {
+    B[rowToChange][mv] = 0;
+    newBd[Mch][rowToChange * 7 + mv] = 0.0;
+    newBd[isWhite] = true;
+  }
+
+  return newBd;
+};
+
+/// Returns 'true' if previous move 'mv' is a winner one.
+/// If there is no move in column 'mv' returns 'false'.
+//: [ (board)i | b ]
+isWinner = \bd, mv -> {
+  Board = bd[Bd];
+  rV = [-1];
+  for (r = 0:6) if (Board[r][mv] != 2) {
+    rV! = r;
+    break;
+  }
+  row = rV!;
+
+  color = Board[row][mv];
+
+  //: [ ii | b ]
+  cellOk = \r, c -> {
+    return (r < 0 | r > 5 | c < 0 | c > 6)
+      ? false
+      : Board[r][c] == color
+    ;
+  };
+
+  //: [ iiii | b ]
+  packOk = \r, c, dr, dc -> {
+    rV = [r];
+    cV = [c];
+    for (i = 0:4) {
+      if (!cellOk(rV!, cV!)) return false;
+      rV! += dr;
+      cV! += dc;
+    }
+    return true;
+  };
+
+  //: [ iiii | b ]
+  lineOk = \r, c, dr, dc -> {
+    rV = [r];
+    cV = [c];
+    for (i = 0:4) {
+      if (packOk(rV!, cV!, dr, dc)) return true;
+      rV! += dr;
+      cV! += dc;
+    }
+    return false;
+  };
+
+  return  lineOk(row - 3, mv - 3, 1, 1) |
+          lineOk(row - 3, mv, 1, 0) |
+          lineOk(row - 3, mv + 3, 1, -1) |
+          lineOk(row, mv - 3, 0, 1)
+  ;
+};
+

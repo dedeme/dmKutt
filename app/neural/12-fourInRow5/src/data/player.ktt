@@ -1,0 +1,38 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Player data
+
+(player) [. iiifi];
+
+/// Constructor.
+///   mid: Machine identifier.
+///   points: Journey points.
+///   draws : Journey darws.
+///   qerrorSum: Journey sum of quadratic errors.
+///   qerrorN: Journey number of values from what qerrorSum is calculated.
+//: (player)
+new : mid, points, draws, qerrorSum, qerrorN;
+
+/// Serializes 'p'.
+//: [ (player) | s ]
+toJs = \p -> return js.wa([
+    js.wi(p[mid]),
+    js.wi(p[points]),
+    js.wi(p[draws]),
+    js.wf(p[qerrorSum]),
+    js.wi(p[qerrorN])
+  ]);;
+
+/// Restores JSONized 'player'.
+//: [ s | (player) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[mid]),
+    js.ri(A[points]),
+    js.ri(A[draws]),
+    js.rf(A[qerrorSum]),
+    js.ri(A[qerrorN])
+  ];
+};

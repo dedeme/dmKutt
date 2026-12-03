@@ -1,0 +1,77 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine 0 to play fourInRow.
+///
+/// Test machine.
+
+import "board";
+
+(machine0) [. ii ];
+
+/// Constructor
+///   tm          : Time of creation.
+///   trainCounter: Count of trains made.
+//: (machine0)
+new0 : tm, trainCounter;
+
+/// Randomly constructor.
+//: [ | (machine0) ]
+new = \ -> return [. time.now(), 0];;
+
+/// Serializes 'm'.
+//: [ (machine0) | s ]
+toJs = \m -> return js.wa([
+    js.wi(m[tm]),
+    js.wi(m[trainCounter])
+  ]);;
+
+/// Restores JSONized 'machine'.
+//: [ s | (machine0) ]
+fromJs = \j -> {
+  A = js.ra(j);
+
+  return [.
+    js.ri(A[tm]),
+    js.ri(A[trainCounter])
+  ];
+};
+
+/// Returns a movement [0-6]
+//: [ (machine0)(board) | i ]
+move = \m, :board b -> {
+  Oks = []/i/;
+  All = []/i/;
+  for (i = 0:7) if (b.canMove(i)) {
+    b2 = b.move(i);
+    if (board.isWinner(b2, i)) return i;
+
+    All.push(i);
+    lost = [false];
+    for (j = 0:7) if (b2.canMove(j)) {
+      b3 = b2.move(j);
+      if (board.isWinner(b3, j)) {
+        lost! = true;
+        break;
+      }
+    }
+    if (!lost!) Oks.push(i);
+  }
+  return !Oks
+    ? All[math.rndi(All.size())]
+    : Oks[math.rndi(Oks.size())]
+  ;
+};
+
+/// Trains with a game.
+///   m: Machine to train.
+///   Mvs: Game moves
+//: [ (machine0)[i] | ]
+train = \m, Mvs -> {};
+
+/// Trains with a game and returns ever 0.0.
+///   m: Machine to train.
+///   Mvs: Game moves
+//: [ (machine0)[i] | f]
+train2 = \m, :arr Mvs -> return 0.0;;
+

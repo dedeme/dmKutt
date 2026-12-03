@@ -1,0 +1,18 @@
+// Copyright 21-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// FRMarket fleas data base.
+
+import "cts";
+
+/// Returns the FRMarket reference of a company.
+//: [s[f]s|f]
+readRef = \modelId, Params, nick -> {
+  :arr Tb = js.ra(file.read(file.cat(cts.fleasPath, [modelId])));
+  Idata = js.ra(Tb.find(\E -> {
+    A = js.ra(E);
+    return Params == arr.fromJs(A[0], js.rf);
+  })!);
+  :arr CoData = js.ra(js.ro(Idata[8])[nick]);
+  return js.rf(CoData[1]);
+};

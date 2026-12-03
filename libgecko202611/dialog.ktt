@@ -1,0 +1,53 @@
+// Copyright 19-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to manage dialogs.
+
+import "curl";
+import "gecko";
+
+/// Clicks over the 'accept' button in alert, confirm or prompt.
+///   RETURNS: error or "".
+//: [|s]
+accept = \ -> {
+  , err = curl.post(
+    file.cat(gecko.idPathOp!, ["alert", "accept"]), "{}"
+  );
+  return err;
+};
+
+/// Clicks over the 'cancel' button in confirm or prompt.
+///   RETURNS: error or "".
+//: [|s]
+cancel = \ -> {
+  , err = curl.post(
+    file.cat(gecko.idPathOp!, ["alert", "dismiss"]), "{}"
+  );
+  return err;
+};
+
+/// Returns JSON string with the text of a dialog (alert, confirm or prompt)
+///   RETURNS: [. [], error] or [. [text (JSON string)], ""]
+//: [|[. [s]s]]
+text = \ -> {
+  r0Op, err0 = curl.get(file.cat(gecko.idPathOp!, ["alert", "text"]));
+  if (err0 != "") return [. []/s/, err0];
+  r1Op, err1 = gecko.rp2rs(r0Op!);
+  if (err1 != "") return [. []/s/, err1];
+  if (r1Op![0] == '"') return [. r1Op, ""];
+
+  rOp, err = gecko.rp2rs(r1Op!);
+  if (err != "") return [. []/s/, err];
+
+  return [. rOp, ""];
+};
+
+/// Send text in a prompt.
+///   RETURNS: error or "".
+//: [s|s]
+setText = \tx -> {
+  , err = curl.post(
+    file.cat(gecko.idPathOp!, ["alert", "text"]), '{"text":"' + tx + '"}'
+  );
+  return err;
+};

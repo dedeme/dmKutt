@@ -1,0 +1,142 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Training league.
+
+import "data/machine";
+import "data/player";
+import "data/jseason";
+import "db";
+import "cts";
+import "play";
+import "hwriter";
+
+/// Start league
+//: [|]
+run = \ -> {
+  Players = db.readPlayers();
+
+  Mchs = []/(machine)/;
+  for (:player p = Players) Mchs.push(db.readMachine(p.mid));
+
+  db.setStop(false);
+  // Only stops calling 'forInRow5 stop'
+  while () {
+    for (i = 0:cts.playersNumber-1) {
+      :machine m1 = Mchs[i];
+      :player pl1 = Players[i];
+      for (j = i + 1:cts.playersNumber) {
+        :machine m2 = Mchs[j];
+        :player pl2 = Players[j];
+        // i -> white
+        {
+          Mvs, ev = play.machines(m1, m2);
+          switch (ev) {
+            1.0: pl1.points += 2;
+            0.0: pl2.points += 2;
+            0.5: {
+              pl1.points += 1;
+              pl2.points += 1;
+              pl1.draws += 1;
+              pl2.draws += 1;
+            }
+          }
+
+          for (i, :player p = Players) {
+            :machine m = Mchs[i];
+            p.qerrorSum += m.train2(Mvs, ev);
+            p.qerrorN += 1;
+          }
+        }
+        // i -> black
+        {
+          Mvs, ev = play.machines(m2, m1);
+          switch (ev) {
+            1.0: pl2.points += 2;
+            0.0: pl1.points += 2;
+            0.5: {
+              pl1.points += 1;
+              pl2.points += 1;
+              pl1.draws += 1;
+              pl2.draws += 1;
+            }
+          }
+
+          for (i, :player p = Players) {
+            :machine m = Mchs[i];
+            p.qerrorSum += m.train2(Mvs, ev);
+            p.qerrorN += 1;
+          }
+        }
+      }
+
+      if (db.getStop()) {
+        return;
+      }
+    }
+
+    :jseason jsea = db.readJseason();
+    sys.println(str.fmt(
+      "Jorney / Season: %v / %v",
+      [. jsea.journey, jsea.season]
+    ));
+    db.writeHtml(hwriter.page(jsea, Mchs, Players));
+
+    jsea.journey += 1;
+    if (jsea.journey >= cts.journeysBySeason) {
+      jsea.journey = 0;
+      jsea.season += 1;
+
+      Ords = []/[. iif]/; // [, ix, points, qerror]
+      for (i, :player p = Players)
+        Ords.push([. i, p.points, p.qerrorSum / math.itof(p.qerrorN)]);
+      Ords.sort(\E1, E2 -> return E1[1] == E2[1]
+        ? E1[2] < E2[2]
+        : E1[1] > E2[1]
+      ;);
+
+      lastId = [-1];
+      for (:player p = Players) if (p.mid > lastId!) lastId! = p.mid;
+
+      n0 = [cts.keptPlayers / 4];
+      for (i, E = Ords) {
+        pix = E[0];
+        :player p = Players[pix];
+        p.points = 0;
+        p.draws = 0;
+        p.qerrorSum = 0.0;
+        p.qerrorN = 0;
+        :machine m = Mchs[pix];
+        if (i < cts.keptPlayers) {
+          db.writeMachine(p.mid, m);
+          if (m.type() == machine.t0) n0! -= 1;
+        } else {
+          db.removeMachine(p.mid);
+
+          lastId! += 1;
+          id = lastId!;
+
+          mV = [switch (id % 3) {
+            0: machine.new1();
+            1: machine.new2();
+            default: machine.new3();
+          }];
+          if (n0! > 0) {
+            n0! -= 1;
+            mV! = machine.new0();
+          }
+
+          db.writeMachine(id, mV!);
+          p.mid = id;
+          Mchs[pix] = mV!;
+        }
+      }
+      db.writeJseason(jsea);
+      db.writePlayers(Players);
+    } else {
+      db.writeJseason(jsea);
+      db.writePlayers(Players);
+      for (i, :player p = Players) db.writeMachine(p.mid, Mchs[i]);
+    }
+  }
+};

@@ -1,0 +1,58 @@
+// Copyright 22-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Entry of 'operationsDb" tables.
+
+import "operation";
+
+(operations) [. f[(operation)][(operation)]];
+
+/// Constructor.
+///   profits  : Profits at the beginning of period.
+///   portfolio: Portfolio value at the beginning of period.
+//: (operations)
+new : profits, Portfolio, Ops;
+
+/// Serializes 'o'.
+//: [ (operations) | s ]
+toJs = \o -> return js.wa([
+    js.wf(o[profits]),
+    arr.toJs(o[Portfolio], operation.toJs),
+    arr.toJs(o[Ops], operation.toJs)
+  ]);;
+
+/// Restores JSONized (operation).
+//: [ s | (operations) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+      js.rf(A[profits]),
+      arr.fromJs(A[Portfolio], operation.fromJs),
+      arr.fromJs(A[Ops], operation.fromJs)
+    ];
+};
+
+/// Returns profits of operations ([. days, profits, Portfolio]).
+///   ops : Operations.
+///   date: Date of start operations (to calculate final profits ratio).
+//: [ (operations)s | [. if[(operation)]] ]
+results = \ops, date -> {
+  pfsV = [ops[profits]];
+  Pfl = {}/(operation)/;
+  for (:operation o = ops[Portfolio])
+    Pfl.put(o.nick, o);
+
+  for (:operation o = ops[Ops]) {
+    if (o.isSale) {
+      :operation buy = Pfl[o.nick];
+      Pfl.remove(o.nick);
+      pfsV! += o.total - buy.total;
+    } else {
+      Pfl.put(o.nick, o);
+    }
+  }
+
+  now = time.now();
+  start = time.fromStr(date)!;
+  return [. now.dfDays(start), pfsV!, Pfl.values()];
+};

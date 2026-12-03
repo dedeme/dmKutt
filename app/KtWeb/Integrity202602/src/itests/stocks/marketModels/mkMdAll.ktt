@@ -1,0 +1,12 @@
+// Copyright 16-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "ranks";
+import "results";
+
+/// All tests.
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> return results.tests() + ranks.tests();;

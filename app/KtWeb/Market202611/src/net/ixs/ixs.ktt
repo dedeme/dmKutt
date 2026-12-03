@@ -1,0 +1,110 @@
+// Copyright 28-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Ibex and Eurostoxx [current tick, current open].
+
+import "test2/rp";
+import "../hreaders";
+_
+url0 = "https://es.finance.yahoo.com/quote/{code}/";
+_
+//: [s|s]
+url = \code -> return str.replace(
+    url0,
+    "{code}",
+    code == "ibex" ? "^IBEX" : "^STOXX50E"
+  );;
+
+// Returns JSON object {Ix:[. tick, open]}
+_
+//: [[. ff]|s]
+ixToJs = \Ix -> {
+  return js.wo({
+    "Ix": js.wa([js.wf(Ix[0]), js.wf(Ix[1])])
+  });
+};
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  code = js.rs(Rq\data);
+  return switch (get) {
+    "url": rp.value(js.ws(url(code)));
+    "page": html(code);
+    "result": rp.fromRs(pageInfo(code), ixToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [s|s]
+html = \code -> {
+  htmlOp, err = hreaders.common(url(code));
+  hreaders.common("http:/localhost"); // Remove YAHOO autoload page.
+  if (err != "") return rp.error(err);
+  return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. tick, open]], s]
+//: [s|[. [[. ff]]s]]
+pageInfo = \code -> {
+  htmlOp, err = hreaders.common(url(code));
+  hreaders.common("http:/localhost"); // Remove YAHOO autoload page.
+  if (err != "") return [. []/[. ff]/, err];
+  :str html = htmlOp!;
+
+  tickStart0 = html.index('data-testid="qsp-price">');
+  if (tickStart0 == -1)
+    return [. []/[. ff]/, "Tick start 'data-testid=\"qsp-price\">' not found"];
+  tickStart = html.indexFrom(">", tickStart0);
+  if (tickStart == -1)
+    return [. []/[. ff]/, "Tick start '>' not found"];
+  tickEnd = html.indexFrom("<", tickStart);
+  if (tickEnd == -1)
+    return [. []/[. ff]/, "Tick end '<' not found"];
+  tickS = str.trim(html[tickStart + 1: tickEnd]);
+  tickOp = math.fromIso(tickS);
+  if (!tickOp | tickOp! <= 0.0)
+    return [. []/[. ff]/, "Bad tick '" + tickS + "'"];
+  tick = tickOp!;
+
+  openStart0 = html.indexFrom('data-testid="qsp-price-change">', tickEnd);
+  if (openStart0 == -1)
+    return [. []/[. ff]/, "Open start 'data-testid=\"qsp-price-change\">' not found"];
+  openStart = html.indexFrom(">", openStart0);
+  if (openStart == -1)
+    return [. []/[. ff]/, "Open start '>' not found"];
+  openEnd = html.indexFrom("<", openStart);
+  if (openEnd == -1)
+    return [. []/[. ff]/, "Tick end '<' not found"];
+
+  openDfS = str.trim(html[openStart + 1: openEnd]);
+  openDfOp = math.fromIso(openDfS);
+  if (!tickOp)
+    return [. []/[. ff]/, "Bad open '" + openDfS + "'"];
+  openDf = openDfOp!;
+
+  return [. [[. tick, tick + openDf]], ""];
+
+};
+
+/// Returns Result [. [[. [. tick, open], [. tick, open]]], s]
+//: [|[. [[. [. ff][. ff]]]s]]
+pageInfo2 = \ -> {
+  r1Op, err1 = pageInfo("ibex");
+  if (err1 != "") return [. []/[. [. ff][. ff]]/, err1];
+  r2Op, err2 = pageInfo("euro");
+  if (err2 != "") return [. []/[. [. ff][. ff]]/, err2];
+  return [. [[. r1Op!, r2Op!]], ""];
+};

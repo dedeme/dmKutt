@@ -1,0 +1,72 @@
+// Copyright 24-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Real references page.
+
+import "libdm/svrp";
+import "libmkt/cts" : mcts;
+import "libmkt/models";
+import "libmkt/model";
+import "libmkt/quotes";
+import "libmkt/rRefs";
+import "extDb/cosTb";
+import "extDb/quotesDb";
+import "extDb/fleasDb";
+import "data/initRef";
+import "cts";
+import "db";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "cos": {
+      Cos = cosTb.read();
+      return svrp.mk({
+        Cos : arr.toJs(Cos, js.ws)
+      });
+    }
+    "update": {
+      imodel = js.rs(Rq\imodel);
+      Iparams = arr.fromJs(Rq\Iparams, js.rf);
+      nick = js.rs(Rq\nick);
+      :model md = models.get(imodel)!;
+      :quotes qts = quotesDb.read([nick]);
+      Dates = qts.Dates;
+      :arr Closes = qts.Closes;
+      Cls = Closes.map(\E -> return E[0];);
+      RefMMs = md.refs(Closes, Iparams);
+
+      Rrefs = db.readInitRefs();
+      date, rref, Data = initRef.getRRef(Rrefs, nick, md.id, Iparams);
+      dateIxV = [-1];
+      if (date != "") {
+        for (i, d = qts.Dates) if (d >= date) {
+          dateIxV! = i;
+          break;
+        }
+      }
+      RefMs, newDateIx, newRref, NewData =
+        model.realRefs(md, dateIxV!, rref, Data, Cls, Iparams);
+
+      if (newDateIx != dateIxV! | newRref != rref | NewData != Data) {
+        initRef.setRRef(
+          Rrefs, nick, md.id, Iparams, qts.Dates[newDateIx], newRref, NewData
+        );
+        db.writeInitRefs(Rrefs);
+      }
+
+      refFRM = fleasDb.readRef(imodel, Iparams, nick);
+
+      return svrp.mk({
+        Dates: arr.toJs(Dates, js.ws),
+        Closes: arr.toJs(Cls, \E -> return js.wf(E);),
+        RefMMs: arr.toJs(RefMMs, \E -> return js.wf(E[0]);),
+        RefMs: arr.toJs(RefMs, js.wf),
+        refFRM: js.wf(refFRM)
+      });
+    }
+
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

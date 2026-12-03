@@ -18,15 +18,15 @@ import "sch";
 
 {
   help = """
-    Use Market [help | version | init | test | start | key rq]
+    Use Market [help | version | init | test | start | <key> <rq>]
     where
-      help   : Shows this message.
-      version: Shows program version.
-      init   : Initializes program.
-               Must be called only the first time that the program is called.
-      test   : Application testing.
-      start  : Start server.
-      key rq : Requests 'rq' with 'key'. (Sent by browser)
+      help      : Shows this message.
+      version   : Shows program version.
+      init      : Initializes program.
+                  Must be called only the first time that the program is called.
+      test      : Application testing.
+      start     : Start server.
+      <key> <rq>: Requests 'rq' with 'key'. (Sent by browser)
     """;
 
   log.init(file.cat(cts.dataPath(), ["log.tb"]), 100);

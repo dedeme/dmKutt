@@ -1,0 +1,41 @@
+// Copyright 11-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to play.
+
+import "libnn/binnet";
+import "data/board";
+import "data/machine";
+import "data/evmatch";
+import "db";
+
+
+/// Makes a match between 2 machines and returns their moves and evaluation.
+///   mWhite: Machine that plays with withe discs.
+///   mBlack: Machine that plays with black discs.
+//: [ (machine|A)(machine|B) | (evmatch)]
+game = \:machine mWhite, :machine mBlack -> {
+  Mvs = []/i/;
+  bV = [board.new()];
+
+  for (i = 0:21) {
+    {
+      :board b = bV!;
+      mv = mWhite.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 1.0];
+      bV! = b1;
+    }
+    {
+      :board b = bV!;
+      mv = mBlack.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 0.0];
+      bV! = b1;
+    }
+  }
+
+  return [. Mvs, 0.5];
+};

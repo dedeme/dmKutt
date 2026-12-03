@@ -1,0 +1,69 @@
+// Copyright 20-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base management.
+
+import "data/machine";
+import "cts";
+
+/// Initializes data base
+//: [|]
+init = \ -> {
+  if (!file.exists(cts.dataPath)) {
+    file.mkdir(cts.machinesPath);
+    for (i = 0:cts.playersNumber)
+      writeMachine(i, i % 2 == 0 ? machine.new1() : machine.new2());
+
+    return;
+  }
+  throw "Data base already is initialized";
+};
+
+/// Read machine.
+///   id: Machine identifier (0, 1, ...)
+//: [i | (machine)]
+readMachine = \id -> return machine.fromJs(
+    file
+      .cat(cts.machinesPath, [js.wi(id) + ".json"])
+      .read()
+  );;
+
+/// Write machine.
+///   id: Machine identifier (0, 1, ...)
+///   mch: Machine to save.
+//: [i(machine)|]
+writeMachine = \id, mch -> file
+    .cat(cts.machinesPath, [js.wi(id) + ".json"])
+    .write(machine.toJs(mch))
+  ;;
+
+/// Remove machine.
+///   id: Machine identifier (0, 1, ...)
+//: [i|]
+removeMachine = \id -> file
+    .cat(cts.machinesPath, [js.wi(id) + ".json"])
+    .del()
+  ;;
+
+/// Returns list of current machine1 ids
+///   is1: 'true' if machine is of type binnet, false if it is of type binnet2
+//: [| [i]]
+list = \ ->
+  return arr.map(file.dir(cts.machinesPath), \f -> return js.ri(f[:-5]););;
+
+/// Set stop value.
+//: [b|]
+setStop = \value ->
+  file
+    .cat(cts.dataPath, ["stop.json"])
+    .write(js.wb(value))
+  ;;
+
+/// Get stop value.
+//: [|b]
+getStop = \ ->
+  return js.rb(
+    file
+      .cat(cts.dataPath, ["stop.json"])
+      .read()
+  );;

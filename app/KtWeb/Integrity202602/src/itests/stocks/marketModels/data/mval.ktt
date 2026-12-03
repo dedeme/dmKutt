@@ -1,0 +1,20 @@
+// Copyright 18-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+// Ranking model value
+
+(mval) [. si[i]];
+
+//: (mval)
+new : md, parIx, amount;
+
+//: [s|(mval)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[md]),
+    js.ri(A[parIx]),
+    arr.fromJs(A[amount], js.ri)
+  ];
+};
+

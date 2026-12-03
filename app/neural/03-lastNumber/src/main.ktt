@@ -1,0 +1,416 @@
+// Copyright 08-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+
+//: [ i | i ]
+fac = \n -> return n < 1
+  ? 1
+  : fac(n - 1) * n
+;;
+
+//: [ [A]| [[A]] ]
+comb = \:arr A -> {
+  if (!A) return [[]/A/];
+  :arr A1 = comb(A[1:]);
+  e = A[0];
+
+  R = []/[A]/;
+  for (:arr Row = A1) {
+    for (i = 0:Row.size() + 1) {
+      Row2 = Row.copy();
+      Row2.insert(i, e);
+      R.push(Row2);
+    }
+  }
+  return R;
+};
+
+//: [i|i]
+abs = \i -> return i >= 0 ? i : -i;;
+
+/// Binary representation of an integer, each 'f' being '0.0' or '1.0'.
+/// For example: 5 can be represented by [0.0,1.0,0.0,1.0].
+///   n     : Integer to represent.
+///   digits: Number of digits to use.
+//: [ ii|[f] ]
+toBin = \n, digits -> {
+  R = []/f/;
+  nV = [n];
+  for (i = 0:digits) {
+    n = nV! / 2;
+    R.push(math.itof(nV! - n * 2));
+    nV! = n;
+  }
+  if (nV! != 0)
+    throw str.fmt(
+      "%v can not be represented with %v binary digits", [. n, digits]
+    );
+  return R.reverse();
+};
+
+//: [ [i]i|[f] ]
+arrToBin = \Ns, digits -> {
+  R = []/f/;
+  for (i = Ns) R.cat(toBin(i, digits));
+  return R;
+};
+
+/// Decimal representation of 'binary floats' followint the next process:
+///   1.- Values are rounded with 0 decimals to '0' or '1' to form a bynary
+///       value.
+///   2.- Converting this binary value to integer.
+//: [ [f] | i ]
+fromBin = \Na -> {
+  Bin = arr.map(Na, \n -> return math.round(n, 0).ftoi(););
+  for (i = Bin) if (i != 1 & i != 0)
+    throw str.fmt(
+      "'Na' (%v) contains round values different to 1 or 0", [. Na]
+    );
+  rV = [0];
+  mulV = [1];
+  for (i = Bin.reverse()) {
+    rV! += i * mulV!;
+    mulV! *= 2;
+  }
+  return rV!;
+};
+
+//: [ [f]i | [i] ]
+arrFromBin = \:arr Ns, digits -> {
+  if (Ns.size() % digits != 0)
+    throw str.fmt(
+      "'Ns' % digits != 0 (%v % %v = %v)",
+      [. Ns.size(), digits, Ns.size() % digits]
+    );
+
+  R = []/i/;
+  Ns2 = Ns.copy();
+  while (!!Ns2) R.push(fromBin(Ns2.removeRange(0, digits)));
+  return R;
+};
+/*
+{
+  nn = binnet.new(4, 8, 2, 1, 0.8);
+  sys.println(nn.toStr());
+  sys.println("\n-------");
+  for (i, Fw = nn.forward(toBin(0, 2) + toBin(0, 2))) {
+    sys.println("Forward " + js.wi(i));
+    sys.println("[" + arr.map(arrFromBin(Fw, 2), js.wi).join(",") + "]");
+  }
+}
+*/
+/*
+{
+  Data = [
+    { X: arrToBin([0, 0], 2), Y: arrToBin([0], 2)},
+    { X: arrToBin([0, 1], 2), Y: arrToBin([1], 2)},
+    { X: arrToBin([1, 0], 2), Y: arrToBin([1], 2)},
+    { X: arrToBin([1, 1], 2), Y: arrToBin([0], 2)}
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(4, 8, 2, 1, 0.8);
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    :arr Out = nn.predict(D\X);
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, Out, arrFromBin(Out, 2)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+/*
+{
+  All = comb([0, 1, 2, 3, 4, 5]);
+
+  Data = []/{[f]}/;
+
+  for (E = All)
+    Data.push({
+      X: arrToBin(E[:-1], 3),
+      Y: arrToBin([arr.peek(E)], 3)
+    });
+
+  t0 = time.now();
+  nn = binnet.new(15, 75, 3, 1, 0.8);
+  nn.train(Data, 40, 20);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions:");
+  for (D = Data) {
+    :arr Ns = arrFromBin(D\X, 3);
+    Out = nn.predict(D\X);
+    sys.println(str.fmt(
+      "%v (%v) -> %v (Ex: %v, Fd: %v)",
+      [. D\X, arr.map(Ns, js.wi).join(","),
+         Out,
+         iter.reduce([!0,5], 5, \r, i ->
+            return !Ns.any(\n -> return n == i;) ? i : r;
+         ),
+         arrFromBin(Out, 3)
+      ]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+/*
+{
+  Es = [0, 1, 2, 3, 4, 5, 6, 7];
+  Data = []/{[f]}/;
+  for (i = 0 : fac(Es.size()) / 100) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 3),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 3)
+    });
+  }
+
+  t0 = time.now();
+  nn = binnet.new(21, 147, 3, 1, 0.5);
+  nn.train(Data, 100, 20);
+  t = time.now() - t0;
+
+  // Test
+  All = comb([0, 1, 2, 3, 4, 5, 6, 7]);
+  Data.clear();
+  for (E = All)
+    Data.push({
+      X: arrToBin(E[:-1], 3),
+      Y: arrToBin([(E[0] + E[1] + E[2] + E[7]) % 4], 3)
+    });
+
+  sys.println("Predictions (Errors came from hiperadaptation):");
+  errV = [0];
+  for (D = Data) {
+    :arr Ns = arrFromBin(D\X, 3);
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 3);
+    exp = iter.reduce([!0,7], 7, \r, i ->
+      return !Ns.any(\n -> return n == i;) ? i : r;
+    );
+    if (outInt! != (Ns[0] + Ns[1] + Ns[2] + exp) % 4) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+/*
+{
+  Es = [0, 1, 2, 3, 4, 5, 6, 7];
+  Data = []/{[f]}/;
+  for (i = 0 : fac(Es.size()) / 5) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 3),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 3)
+    });
+  }
+
+  t0 = time.now();
+  nn = binnet.new(21, 147, 3, 1, 0.35);
+  nn.trainIt(arr.toIter(Data), 100, true);
+  t = time.now() - t0;
+
+  // Test
+  All = comb([0, 1, 2, 3, 4, 5, 6, 7]);
+  Data.clear();
+  for (E = All)
+    Data.push({
+      X: arrToBin(E[:-1], 3),
+      Y: arrToBin([(E[0] + E[1] + E[2] + E[7]) % 4], 3)
+    });
+
+  sys.println("Predictions:");
+  errV = [0];
+  for (D = Data) {
+    :arr Ns = arrFromBin(D\X, 3);
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 3);
+    exp = iter.reduce([!0,7], 7, \r, i ->
+      return !Ns.any(\n -> return n == i;) ? i : r;
+    );
+    if (outInt! != (Ns[0] + Ns[1] + Ns[2] + exp) % 4) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+/*
+{
+  Es = arr.fromIter([!0, 8]);
+  trace Es;
+  Data = []/{[f]}/;
+  for (i = 0 : 200000) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 4),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 4)
+    });
+  }
+
+  t0 = time.now();
+  nn = binnet.new(28, 16, 4, 2, 0.5);
+  nn.trainIt(arr.toIter(Data), 1000, true);
+  t = time.now() - t0;
+
+  // Test
+  Data.clear();
+  for (i = 0 : 50000) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 4),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 4)
+    });
+  }
+
+  sys.println("Predictions:");
+  errV = [0];
+  for (D = Data) {
+    :arr Ns = arrFromBin(D\X, 4);
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 4);
+    exp = iter.reduce([!0,7], 7, \r, i ->
+      return !Ns.any(\n -> return n == i;) ? i : r;
+    );
+    if (outInt! != (Ns[0] + Ns[1] + Ns[2] + exp) % 4) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+/*
+{
+  Es = arr.fromIter([!0, 8]);
+  trace Es;
+  Data = []/{[f]}/;
+  for (i = 0 : 200000) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 3),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 2)
+    });
+  }
+
+  t0 = time.now();
+  nn = binnet.new(21, 42, 2, 2, 0.5);
+  nn.trainIt(arr.toIter(Data), 10000, true);
+  t = time.now() - t0;
+
+  // Test
+  Data.clear();
+  for (i = 0 : 50000) {
+    Vs = Es.copy().shuffle();
+    Data.push({
+      X: arrToBin(Vs[:-1], 3),
+      Y: arrToBin([(Vs[0] + Vs[1] + Vs[2] + Vs[7]) % 4], 2)
+    });
+  }
+
+  sys.println("Predictions:");
+  errV = [0];
+  for (D = Data) {
+    :arr Ns = arrFromBin(D\X, 3);
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 2);
+    exp = iter.reduce([!0,7], 7, \r, i ->
+      return !Ns.any(\n -> return n == i;) ? i : r;
+    );
+    if (outInt! != (Ns[0] + Ns[1] + Ns[2] + exp) % 4) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+
+//: [ [. ii] | [{[f]}] ]
+genIt = \ O ->  {
+  ix, n = O;
+  if (ix >= n) return [];
+  O[0] += 1;
+  Vs = []/i/;
+  for (i = 0:7) Vs.push(math.rndi(8));
+  return [{
+    X: arrToBin(Vs, 3),
+    Y: [arrToBin([
+        abs(Vs[0] + Vs[1] + Vs[2] - Vs[3] * Vs[4] + Vs[5] + Vs[6])
+        % 4], 2)[0]]
+  }];
+
+};
+_
+//: [ i | [! {[f]} ] ]
+mkIt = \n -> return iter.new([. [. 0, n], genIt]);;
+/*
+{
+  t0 = time.now();
+  nn = binnet.new(18, 324, 1, 0, 0.3);
+//  nn = binnet.new(15, 450, 1, 0, 0.1);
+  nn.trainIt(mkIt(12000000), 2000, true);
+  t = time.now() - t0;
+
+  // Test
+  Vs = []/i/;
+  Data = []/{[f]}/;
+  for (i = 0 : 50000) {
+    Vs.clear();
+    for (i = 0:6) Vs.push(math.rndi(8));
+    Data.push({
+      X: arrToBin(Vs, 3),
+      Y: [arrToBin([
+          abs(Vs[0] + Vs[1] + Vs[2] + Vs[3] * Vs[4] + Vs[5])
+           % 4], 2)[0]]
+    });
+  }
+
+  sys.println("Predictions:");
+  errV = [0];
+  for (D = Data) {
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 1);
+    if (outInt! != arrFromBin(D\Y, 1)!) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+{
+  t0 = time.now();
+  nn = binnet.new(21, 441, 1, 0, 0.25);
+//  nn = binnet.new(15, 450, 1, 0, 0.1);
+  nn.train3It(mkIt(24_000_000), 10, 10000, true);
+  t = time.now() - t0;
+
+  // Test
+  Vs = []/i/;
+  Data = []/{[f]}/;
+  for (i = 0 : 50000) {
+    Vs.clear();
+    for (i = 0:7) Vs.push(math.rndi(8));
+    Data.push({
+      X: arrToBin(Vs, 3),
+      Y: [arrToBin([
+          abs(Vs[0] + Vs[1] + Vs[2] - Vs[3] * Vs[4] + Vs[5] + Vs[6])
+           % 4], 2)[0]]
+    });
+  }
+
+  sys.println("Predictions:");
+  errV = [0];
+  for (D = Data) {
+    Out = nn.predict(D\X);
+    outInt = arrFromBin(Out, 1);
+    if (outInt! != arrFromBin(D\Y, 1)!) errV! += 1;
+  }
+  sys.println(str.fmt("Errors: %v", [. errV!]));
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+

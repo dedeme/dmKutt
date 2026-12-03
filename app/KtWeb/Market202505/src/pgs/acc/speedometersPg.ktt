@@ -42,7 +42,7 @@ process = \Rq -> {
         cl = !!clOp ? stocks * clOp! : price;
 
         rfOp = Refs.get(nk);
-        rf = !rfOp ? price : stocks * rfOp![1];
+        rf = (!rfOp | stocks * rfOp![1] > cl) ? cl : stocks * rfOp![1];
 
         CoOp = Cs.get(nk);
         if (!!CoOp) {

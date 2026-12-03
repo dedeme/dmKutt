@@ -1,0 +1,178 @@
+// Copyright 12-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Charts page.
+
+import "libdm/svrp";
+import "libmkt/broker";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "data/operation";
+import "data/operations";
+import "data/genOp";
+import "cts";
+import "net";
+
+// Function for opIter.
+//: [ (genOp) | [[. sf]] ]
+next = \:genOp gn -> {
+  :arr Years = gn.Years;
+  :arr Ops = gn.Ops;
+  opsIx = gn.opsIx;
+  yearsIx = gn.yearsIx;
+  if (opsIx >= Ops.size()) {
+    if (yearsIx >= Years.size()) {
+      return [];
+    } else {
+      year = Years[yearsIx];
+      gn.yearsIx += 1;
+      gn.opsIx = 0;
+
+      gn.Ops = operationsDb.read(gn.type, gn.nInputs, gn.inv, year)[operations.Ops];
+      return next(gn);
+    }
+  }
+  :operation o = Ops[opsIx];
+  gn.opsIx += 1;
+
+  if (o.isSale) {
+    buy = gn.Pfl[o.nick];
+    gn.prof += broker.sell(o.stocks, o.price) - buy;
+    dic.remove(gn.Pfl, o.nick);
+  } else {
+    dic.put(gn.Pfl, o.nick, broker.buy(o.stocks, o.price));
+  }
+
+  return [[. o.date, gn.prof]];
+};
+
+//: [ sii | [! [. sf]] ]
+opIter = \type, nInputs, inv -> {
+  Years = operationsDb.years(type, nInputs, inv);
+  yearsIx = 0;
+  year = Years[yearsIx];
+  Ops = operationsDb.read(type, nInputs, inv, year)[operations.Ops];
+  opsIx = 0;
+  Pfl = {}/f/;
+  gen = genOp.new(
+    type, nInputs, inv, Years, yearsIx + 1, Ops, opsIx, 0.0, Pfl
+  );
+  return iter.new([. gen, next]);
+};
+
+//: [s|s]
+lastDayOfPreviousMonth = \date -> {
+  :time tm = time.fromStr(date)!;
+  tm1 = time.newDate(1, tm.month(), tm.year());
+  return tm1.addDays(-1).toStr();
+};
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      type = js.rs(Rq\type);
+      nInputs = js.ri(Rq\nInputs);
+      inv = js.ri(Rq\inv);
+
+      year = time.now().toStr()[:4];
+
+      creationDate = creationTb.read(type, nInputs, inv);
+      :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+
+      days, profits = opsTb.results(creationDate);
+      icash = switch(inv) {
+        0: cts.initialCash0;
+        1: cts.initialCash1;
+        2: cts.bet * math.itof(cts.nDaysOutput);
+        3: 2.0 * cts.bet * math.itof(cts.nDaysOutput);
+        default: throw ([]/f/, str.fmt("Investor %v not found.", [.inv]));
+      };
+      profitsPerc = profits * math.itof(days) / (icash * 365.0);
+
+      AllDates = []/s/;
+      yearAgo = time.now().addDays(-366).toStr();
+      LastYearDates = arr.filter(net.dates(), \d -> return d >= yearAgo;);
+      lastDate = LastYearDates.peek();
+      YearDates = LastYearDates.filter(\d -> return d[:4] == lastDate[:4];);
+      MonthDates = YearDates.filter(\d -> return d[:6] == lastDate[:6];);
+
+      YearDates.unshift(
+        LastYearDates.filter(\d -> return d[:4] < lastDate[:4];).peek()
+      );
+      MonthDates.unshift(
+        YearDates.filter(\d -> return d[:6] < lastDate[:6];).peek()
+      );
+
+      Month = []/[. sf]/;
+      Year = []/[. sf]/;
+      LastYear = []/[. sf]/;
+      All = []/[. sf]/;
+
+      :iter opIt = opIter(type, nInputs, inv);
+      pvProfV = [0.0];
+
+      if (opIt.hasNext()) {
+        d = opIt.peek()[0];
+        :time t = time.fromStr(d)!;
+        tV = [time.newDate(1, t.month(), t.year())];
+        while () {
+          :time t = tV!;
+          d = t.toStr();
+          if (d > lastDate) {
+            AllDates.push(d);
+            break;
+          }
+          AllDates.push(lastDayOfPreviousMonth(d));
+          tV! = time.newDate(1, t.month() + 1, t.year());
+        }
+
+        while (opIt.hasNext()) {
+          d, pft = opIt.next();
+          allSz = All.size();
+          for (i = allSz:AllDates.size())
+            if (AllDates[i] < d) All.push([. AllDates[i], pvProfV!]);
+          lastYearSz = LastYear.size();
+          for (i = lastYearSz:LastYearDates.size())
+            if (LastYearDates[i] < d) LastYear.push([. LastYearDates[i], pvProfV!]);
+          yearSz = Year.size();
+          for (i = yearSz:YearDates.size())
+            if (YearDates[i] < d) Year.push([. YearDates[i], pvProfV!]);
+          monthSz = Month.size();
+          for (i = monthSz:MonthDates.size())
+            if (MonthDates[i] < d) Month.push([. MonthDates[i], pvProfV!]);
+
+          pvProfV! = pft;
+        }
+
+        allSz = All.size();
+        for (i = allSz:AllDates.size())
+          All.push([. AllDates[i], pvProfV!]);
+        lastYearSz = LastYear.size();
+        for (i = lastYearSz:LastYearDates.size())
+          LastYear.push([. LastYearDates[i], pvProfV!]);
+        yearSz = Year.size();
+        for (i = yearSz:YearDates.size())
+          Year.push([. YearDates[i], pvProfV!]);
+        monthSz = Month.size();
+        for (i = monthSz:MonthDates.size())
+          Month.push([. MonthDates[i], pvProfV!]);
+      }
+
+      //: [ [.sf] | s]
+      pairToJs = \P -> return js.wa([js.ws(P[0]), js.wf(P[1])]);;
+
+      return svrp.mk({
+        creationDate: js.ws(creationDate),
+        profits: js.wf(profits),
+        profitsPerc: js.wf(profitsPerc),
+        Month: Month.toJs(pairToJs),
+        Year: Year.toJs(pairToJs),
+        LastYear: LastYear.toJs(pairToJs),
+        All: All.toJs(pairToJs)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

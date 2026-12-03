@@ -1,0 +1,19 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Application name.
+appName = "fourInRow";
+/// Application version.
+version = "202609";
+/// Application path.
+//: [|s]
+dataPath = \ -> return file.cat(sys.home(), [".dmKuttApp", appName]);;
+/// Number of journeys for season.
+journeysForSeason = 25;
+/// Number of machines for type.
+machineNumber = 10;
+/// Number of new mix machines.
+machineMixNumber = 1;
+

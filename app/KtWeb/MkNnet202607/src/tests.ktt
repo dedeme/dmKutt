@@ -1,0 +1,331 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests management.
+
+import "cts";
+import "net";
+import "data/qsample";
+import "data/ocquote";
+import "data/machine";
+import "libnn/countM";
+
+import "db/machineTb";
+
+/// Starts tests.
+//: [ | ]
+run = \ -> {
+//  readCos();
+//  readQuotes();
+//  readQs();
+//  qsampleMaker();
+//  qsampleIterator();
+//  qsampleConverter();
+//  qsampleArrayConverter();
+  trainMachine();
+//  investors();
+};
+
+//: [ | ]
+readCos = \ -> {
+  :arr Cos = net.readCos();
+  sz = Cos.size();
+  if (sz < 30 | sz > 40)
+    sys.test(str.fmt("Size %v", [. sz]), "Quotes size 30 <= sz <= 40");
+
+  // sys.println(Cos);
+};
+
+//: [ | ]
+readQuotes = \ -> {
+  :arr Qss = net.readQuotes();
+  sz = Qss.size();
+  if (sz < 30 | sz > 40)
+    sys.test(str.fmt("Size %v", [. sz]), "Quotes size 30 <= sz <= 40");
+
+  for (:arr Qs = Qss)
+    sys.test(Qs.size(), cts.historicQuotes);
+
+  // sys.println(arr.map(Qss[1], \:ocquote q -> return [q.open, q.close];));
+};
+
+//: [ | ]
+readQs = \ -> {
+  :arr Qs = net.readQs("IBE");
+  sys.test(Qs.size(), cts.historicQuotes);
+
+  // sys.println(Qs.map(\oc -> return [. oc[0], oc[1]];));
+};
+
+//: [ | ]
+qsampleMaker = \ -> {
+  Raw = [
+    [. "20000101", 131.1,134.3],
+    [. "20000102", 129.7,130.5],
+    [. "20000103", 129.7,130.4],
+    [. "20000104", 126.0,128.7],
+    [. "20000105", 125.0,126.1],
+    [. "20000106", 128.0,124.7],
+    [. "20000107", 125.9,125.5], // 7
+    [. "20000108", 120.2,123.6],
+    [. "20000109", 125.0,126.1],
+    [. "20000110", 128.0,124.7],
+    [. "20000111", 123.0,124.1]  //11
+  ];
+
+  Qs = Raw.map(\P -> return ocquote.new(P[0], P[1], P[2]););
+
+  qs = qsample.fromQuotes("ATC", Qs, 0, 7, 3, 0.02);
+  sys.test(sys.toStr(qs), '[. "20000108",[false,false,false,false,false,false,true],[true]]');
+};
+
+//: [ | ]
+qsampleIterator = \ -> {
+  :arr Qss = net.readQuotes();
+  :iter i0 = qsample.mkIt("ATC", Qss, 20, 5, 0.02, "19000101");
+  for (i, qs = i0) {
+    sys.print(i);
+    sys.print(" - ");
+    sys.println(sys.toStr(qs));
+  }
+};
+
+//: [ [. iiii[[(ocquote)]]iif] | [[. [f][f]]] ]
+mkItFn = \Gen -> {
+  ico, icoN, iq, iqN, Qss, nInputs, daysOutput = Gen;
+  if (iq > iqN) return [];
+
+  :arr Qs = Qss[ico][iq:];
+  Is = Qs.take(nInputs).map(\:ocquote q -> return q.close;);
+  Os = [
+    Qs[nInputs][ocquote.open],
+    Qs[nInputs + daysOutput][ocquote.open]
+  ];
+
+  r = [. Is, Os];
+
+  Gen[0] += 1;
+  if (Gen[0] >= icoN) {
+    Gen[2] += 1;
+    Gen[0] = 0;
+  }
+
+  return [r];
+};
+
+/// Makes an iterator from [(ocquote]] of several companies.
+/// Companies must have 'cts.historicQuotes' quotes.
+//: [ [[(ocquote)]]ii | [! [. [f][f]] ] ]
+mkIt = \:arr Qss, nInputs, daysOutput -> {
+  // Samples will be taken 0 <= i < iN
+  iqN = cts.historicQuotes - nInputs - daysOutput - 1;
+
+  return iter.new([.
+      [. 0, Qss.size(), 0, iqN, Qss, nInputs, daysOutput],
+      mkItFn
+    ]);
+};
+
+//: [|]
+qsampleConverter = \ -> {
+  nInputs = 20;
+  daysOutput = 5;
+  ratioOk = 0.02;
+
+  Nicks = net.readCos();
+  Qss = net.readQuotes();
+  cosSize = arr.size(Nicks);
+  nickIx = math.rndi(cosSize);
+
+  nick = Nicks[nickIx];
+//  sys.println(nick);
+  :arr Qs1 = net.readQs(nick);
+  :arr Qs2 = Qss[nickIx];
+  sys.test(
+    Qs1.map(\:ocquote q -> return [q.open, q.close];),
+    Qs2.map(\:ocquote q -> return [q.open, q.close];)
+  );
+
+  itCounter = mkIt([Qs1], nInputs, daysOutput);
+  coValSize = iter.count(itCounter);
+  sys.test(coValSize, 585);
+
+  {
+    :arr Qs = Qs1;
+    Is = Qs.take(nInputs).map(\:ocquote q -> return q.close;);
+    Os = [
+      Qs[nInputs][ocquote.open],
+      Qs[nInputs + daysOutput][ocquote.open]
+    ];
+
+    Ibins = [false];
+    c0 = [Is[0]];
+    for (i, n = Is) if (i > 0) {
+      Ibins.push(n > c0! ? true : false);
+      c0! = n;
+    }
+    obin = Os[1] > Os[0] * (1.0 + ratioOk) ? true : false;
+
+    //sys.println(avg);
+    //sys.println(Is.zip(Ibins));
+    //sys.println([Os[0], Os[1], (Os[1] - Os[0]) / Os[0], obin]);
+
+
+    :iter itIO = mkIt(Qss, nInputs, daysOutput);
+    itIO.drop(nickIx);
+    itIOP = itIO.next();
+    IIt = itIOP[0];
+    OIt = itIOP[1];
+    sys.test(IIt, Is);
+    sys.test(OIt, Os);
+
+    :iter it = qsample.mkIt(
+      "ATC", Qss, nInputs, daysOutput, ratioOk, "19000101"
+    );
+    it.drop(nickIx);
+    :qsample itP = it.next();
+    sys.test(itP.Inputs, Ibins);
+    sys.test(itP.Output, [obin]);
+  }
+
+  {
+    valIx = 5 + math.rndi(coValSize / 2);
+    :arr Qs = Qs1[valIx:];
+    Is = Qs.take(nInputs).map(\:ocquote q -> return q.close;);
+    Os = [
+      Qs[nInputs][ocquote.open],
+      Qs[nInputs + daysOutput][ocquote.open]
+    ];
+
+    Ibins = [false];
+    c0 = [Is[0]];
+    for (i, n = Is) if (i > 0) {
+      Ibins.push(n > c0! ? true : false);
+      c0! = n;
+    }
+    obin = Os[1] > Os[0] * (1.0 + ratioOk) ? true : false;
+
+    :iter itIO = mkIt(Qss, nInputs, daysOutput);
+    itIO.drop(valIx * cosSize + nickIx);
+    itIOP = itIO.next();
+    IIt = itIOP[0];
+    OIt = itIOP[1];
+    sys.test(IIt, Is);
+    sys.test(OIt, Os);
+
+    :iter it = qsample.mkIt(
+      "ATC", Qss, nInputs, daysOutput, ratioOk, "19000101"
+    );
+    it.drop(valIx * cosSize + nickIx);
+    :qsample itP = it.next();
+    sys.test(itP.Inputs, Ibins);
+    sys.test(itP.Output, [obin]);
+  }
+
+  {
+    valIx = coValSize - 1 ;
+    :arr Qs = Qs1[valIx:];
+    Is = Qs.take(nInputs).map(\:ocquote q -> return q.close;);
+    Os = [
+      Qs[nInputs][ocquote.open],
+      Qs[nInputs + daysOutput][ocquote.open]
+    ];
+
+    Ibins = [false];
+    c0 = [Is[0]];
+    for (i, n = Is) if (i > 0) {
+      Ibins.push(n > c0! ? true : false);
+      c0! = n;
+    }
+    obin = Os[1] > Os[0] * (1.0 + ratioOk) ? true : false;
+
+    :iter itIO = mkIt(Qss, nInputs, daysOutput);
+    itIO.drop(valIx * cosSize + nickIx);
+    itIOP = itIO.next();
+    IIt = itIOP[0];
+    OIt = itIOP[1];
+    sys.test(IIt, Is);
+    sys.test(OIt, Os);
+
+    :iter it = qsample.mkIt(
+      "ATC", Qss, nInputs, daysOutput, ratioOk, "19000101"
+    );
+    it.drop(valIx * cosSize + nickIx);
+    :qsample itP = it.next();
+    sys.test(itP.Inputs, Ibins);
+    sys.test(itP.Output, [obin]);
+  }
+};
+
+//: [|]
+qsampleArrayConverter = \ -> {
+  for (ico = 0:10) {
+    Qss = net.readQuotes();
+    QIts = [arr.copy(Qss[ico])];
+    QArrs = [arr.copy(Qss[ico])];
+
+    ItSamples = arr.fromIter(qsample.mkIt("ATC", QIts, 5, 5, 0.02, "19000101"));
+    for (i = 0:ItSamples.size()-1) for (j = i+1:ItSamples.size()) {
+      :qsample Si = ItSamples[i];
+      :qsample Sj = ItSamples[j];
+      if (Si.Inputs == Sj.Inputs & Si.Output != Sj.Output) {
+        Si.Output = [false];
+        Sj.Output = [false];
+      }
+    }
+    :arr ArrSamples = qsample.mkArr("ATC", QArrs, 5, 5, 0.02, "19000101");
+    sys.test(ItSamples.size(), ArrSamples.size());
+    ItSamples
+      .zip(ArrSamples)
+      .each(\Pair -> {
+          sys.test(Pair[0][qsample.Inputs], Pair[1][qsample.Inputs]);
+          sys.test(Pair[0][qsample.Output], Pair[1][qsample.Output]);
+        })
+    ;
+  }
+};
+
+//: [|]
+trainMachine = \ -> {
+  mch = machine.newATC(5, 5);
+  sys.println([. 5, 5]);
+
+  :arr Qss = net.readQuotes();
+  Data = arr.map(
+      qsample.mkArr("ATC", Qss, 5, 5, 0.02, "20260824"),
+      \:qsample q -> return { X: q.Inputs, Y: q.Output };
+    );
+  sys.println(Data.size());
+  countM.trainArr(mch.m, Data);
+};
+
+//: [|]
+investors = \ -> {
+  //: [ [s]si(countM)s | ]
+  updateInvestors = \:arr Cos, type, nInputs, :countM m, lastDate -> {
+    sys.println("Updating investors");
+
+    for (nick = Cos) {
+      :arr Qs = net.readQs(nick);
+      Ins = qsample.inputsFromQuotes(type, Qs, Qs.size()-nInputs, Qs.size());
+
+      rs = m.result(Ins);
+      sys.println(str.fmt("nick; %v, nnet predict: %v, %v",
+        [. nick, rs, rs ? "---> Buy" : ""]
+      ));
+    }
+  };
+
+  lastDate = net.lastDate();
+  Cos = net.readCos();
+  for (type, Ninps = cts.nInps()) for (nInputs = Ninps) {
+    sys.println(str.fmt(
+      "Testing Group [%v, %v] -------------------",
+      [. type, nInputs]
+    ));
+
+    :machine mch = machineTb.read(type, nInputs);
+    updateInvestors(Cos, type, nInputs, mch.m, lastDate);
+  }
+};
+

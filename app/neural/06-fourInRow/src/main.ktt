@@ -1,0 +1,34 @@
+// Copyright 30-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "tests";
+import "db";
+import "play";
+
+{
+  help = """
+    Use fourInRow <option>
+    Where option is:
+      init: Create data base. This process must be finished manually.
+      test: Make tests.
+      train: Train machines.
+      play: Play with white discs.
+    For example:
+      fourInRow test
+  """;
+
+  :arr Args = sys.args();
+  if (Args.size() != 1) {
+    sys.print(help);
+    return;
+  }
+
+  switch (Args[0]) {
+    "init": db.init();
+    "test": tests.run();
+    "train0": play.train("0", 10000, true);
+    "train1": play.train("1", 10000, true);
+    "play": play.game("0", true);
+    default: throw "Unknown option '" + Args[0] + "'";
+  }
+}

@@ -1,0 +1,16 @@
+// Copyright 24-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global functions.
+
+import "libdm/ext";
+
+/// Returns true if FourInRow is running.
+//: [|b]
+isStarted = \ -> return
+    arr.reduce(
+      ext.ps(),
+      0,
+      \r, E -> return str.starts(E[2], "FourInRow") ? r + 1 : r;
+    ) > 1
+  ;;

@@ -69,7 +69,7 @@ process = \Rq -> {
     }
     "history": {
       mdId, iRs, valType, stats, period =
-        [. js.rs(Rq\mdId), js.ri(Rq\iRs), js.rs(Rq\valType),
+        [. js.rs(Rq\mdId), js.ri(Rq\ix), js.rs(Rq\valType),
            js.rs(Rq\stats), js.rs(Rq\period)];
 
       Profits = []/i/;

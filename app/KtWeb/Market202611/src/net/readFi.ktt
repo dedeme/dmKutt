@@ -1,0 +1,37 @@
+// Copyright 08-Sep-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of fixed income last price.
+
+import "data/qsv/fiV";
+import "fi/auctions";
+import "fi/bym";
+
+/// Reads fixed income value. It returns [value, ""] if reading is correct,
+/// othewise it returns [-1.0, "error"].
+///   date   : Expiration date.
+///   nominal: Fixed income nominal.
+///   id     : Fixed income identifier.
+//: [sfs | [. fs]]
+readValues = \date, nominal, id -> {
+  code = "let-tesoro-desc-" + date[6:8] + "-"  + date[4:6] + "-" +
+    date[:4] + "-" + str.toLower(id);
+
+  fivOp, err = bym.pageInfo(code);
+  if (err != "")
+    return [. -1.0, err];
+
+  :fiV fiv = fivOp!;
+  days = math.itof(time.dfDays(time.fromStr(date)!, time.fromStr(fiv.date)!));
+  return [.
+    nominal / (1.0 + fiv.irr * days / 36000.0),
+    ""
+  ];
+};
+
+/// Reads all the auctions from 'Tesoro Público'.
+///   RETURNS: [. [[. [Auctions], [warning]], err]
+///     Each element of Auctions array is a date in format YYYYMMDD:
+///       [. auction, issuance, expiration]
+//: [ | [. [[. [[. sss]][s]]]s] ]
+readAuctions = \ -> return auctions.pageInfo();;

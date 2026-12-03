@@ -13,7 +13,8 @@ import "data/qsv/fiV";
 ///   id     : Fixed income identifier.
 //: [sfs | [. fs]]
 readValues = \date, nominal, id -> {
-  code = "Let-Tesoro-Desc-" + date[4:6] + "-" + date[:4] + "-" + id;
+  code = "let-tesoro-desc-" + date[6:8] + "-"  + date[4:6] + "-" +
+    date[:4] + "-" + str.toLower(id);
   rOp, err = qsv.rq({
     rq: js.ws("fi"),
     sv: js.ws("BYM"),

@@ -1,0 +1,21 @@
+// Copyright 26-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Accounting account.
+
+(hAcc) [. sss];
+
+/// Constructor.
+//: (hAcc)
+new : n, desc, group;
+
+/// Reads a dictionary of groups.
+//: [s|[(hAcc)]]
+fromJss = \j -> {
+  R = []/(hAcc)/;
+  for (k, v = js.ro(j)) {
+    A = js.ra(v);
+    R.push([. k, js.rs(A[0]), js.rs(A[1])]);
+  }
+  return R;
+};

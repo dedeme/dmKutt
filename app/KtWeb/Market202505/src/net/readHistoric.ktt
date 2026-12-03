@@ -7,8 +7,6 @@ import "libmkt/quote";
 import "data/qsv/qsv";
 import "data/qsv/historicQ";
 import "db/svCodesTb";
-
-import "libdm/log";
 _
 //: [fff|f]
 selectQ = \q1, q2, q3 -> {

@@ -7,10 +7,13 @@ import "cts";
 
 (order) [. ssiif];
 
+/// Order types
+buy, sell =;
+
 /// Constructor.
 ///   date  : Order date.
 ///   nick  : Company nick.
-///   type  : cts.orderBuy or cts.orderSell.
+///   type  : order.buy or order.sell.
 ///   stocks: Stocks number.
 ///   price : Price of each stock.
 //: [. ssiif]
@@ -41,7 +44,7 @@ fromJs = \s -> {
 //: [[(order)]|i]
 buys = \Os -> {
   sumV = [. 0];
-  for (O = Os) if (O[type] == cts.orderBuy) sumV! += 1;
+  for (O = Os) if (O[type] == buy) sumV! += 1;
   return sumV!;
 };
 
@@ -49,7 +52,7 @@ buys = \Os -> {
 //: [[(order)]|i]
 sales = \Os -> {
   sumV = [. 0];
-  for (O = Os) if (O[type] == cts.orderSell) sumV! += 1;
+  for (O = Os) if (O[type] == sell) sumV! += 1;
   return sumV!;
 };
 

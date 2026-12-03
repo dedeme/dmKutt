@@ -1,0 +1,93 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data of fixed incomes.
+
+import "test2/rp";
+import "../hreaders";
+import "data/div";
+import "data/qsv/fiV";
+
+_
+urlTpl = "https://www.bolsasymercados.es/es/bme-exchange/mercados-y-cotizaciones/renta-fija/ficha.{code}.html#/chart-prices";
+
+_
+//: [s|s]
+url = \code -> return str.replace(urlTpl, "{code}", code);;
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  code = js.rs(Rq\data);
+  return switch (get) {
+    "url": rp.value(js.ws(url(code)));
+    "page": html(code);
+    "result": rp.fromRs(pageInfo(code), fiV.toJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [s|s]
+html = \code -> {
+   htmlOp, err = hreaders.wait(url(code), 2000);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns data and IRR of an issuance data (Result).
+//: [s|[. [(fiV)]s]]
+pageInfo = \code -> {
+  htmlOp, err = hreaders.wait(url(code), 2000);
+  if (err != "") return [. []/(fiV)/, err];
+  :str html = htmlOp!;
+
+  ix1V = [html.index(">Último Volumen<")];
+
+  ix1V! = html.indexFrom('<td>', ix1V!);
+  if (ix1V! == -1)
+    return [. []/(fiV)/, code + ": Date not found(1)"];
+  ix1V! = html.indexFrom(">", ix1V!);
+  if (ix1V! == -1)
+    return [. []/(fiV)/, code + ": Date not found(2)"];
+  ix1V! += 1;
+  ix2V = [html.indexFrom("<", ix1V!)];
+  if (ix2V! == -1)
+    return [. []/(fiV)/, code + ": Date close not found"];
+  dateStr = str.trim(html[ix1V!:ix2V!]);
+  dateOp = time.fromIso(dateStr, "/");
+  if (!dateOp)
+    return [. []/(fiV)/, code + ": Wrong date: " + dateStr];
+  date = time.toStr(dateOp!);
+
+  ix1V! = html.indexFrom('cell--right', ix2V!);
+  if (ix1V! == -1)
+    return [. []/(fiV)/, code + ": Last price not found(2)"];
+  ix1V! = html.indexFrom(">", ix1V!);
+  if (ix1V! == -1)
+    return [. []/(fiV)/, code + ": Last price not found(3)"];
+  ix1V! += 1;
+  ix2V! = html.indexFrom("<", ix1V!);
+  if (ix2V! == -1)
+    return [. []/(fiV)/, code + ": Last price close not found"];
+  irrStr = str.trim(html[ix1V!:ix2V!]);
+  irrOp = math.fromIso(irrStr);
+  if (!irrOp)
+    return [. []/(fiV)/, code + ": Wrong last price data: " + irrStr];
+  irr = irrOp!;
+
+
+  return [. [fiV.new(date, irr)], ""];
+};
+

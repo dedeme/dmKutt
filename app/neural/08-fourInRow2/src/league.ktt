@@ -1,0 +1,111 @@
+// Copyright 09-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Training league.
+
+import "db";
+import "cts";
+import "play";
+import "data/machine";
+
+/// Start league
+//: [|]
+run = \ -> {
+  Players = []/[. ifi]/; // [. machinId, qerrorSum, qerrorN]
+  mxId = [-1];
+  for (id = db.list()) {
+    if (mxId! < id) mxId! = id;
+    Players.push([. id, 0.0, 0]);
+  }
+  for (i = Players.size():cts.playersNumber) {
+    mxId! += 1;
+    Players.push([. mxId!, 0.0, 0]);
+  }
+
+  Mchs = []/(machine)/;
+  for (P = Players) Mchs.push(db.readMachine(P[0]));
+
+  db.setStop(false);
+  // Only stops calling 'forInRow3 stop'
+  while () {
+    for (i = 0:cts.playersNumber-1) {
+      Players[i][1] = 0.0;
+      Players[i][2] = 0;
+    }
+
+    for (iss = 0:cts.seasonRounds) {
+      for (i = 0:cts.playersNumber-1) {
+        :machine m1 = Mchs[i];
+        Pl1 = Players[i];
+        for (j = i + 1:cts.playersNumber) {
+          :machine m2 = Mchs[j];
+          Pl2 = Players[j];
+          // i -> white
+          {
+            Mvs, ev = play.machines(m1, m2);
+            qe1 = m1.train2(Mvs, ev, true);
+            Pl1[1] += qe1;
+            Pl1[2] += 1;
+            qe2 = m2.train2(Mvs, ev, false);
+            Pl2[1] += qe2;
+            Pl2[2] += 1;
+          }
+          // i -> black
+          {
+            Mvs, Ev = play.machines(m2, m1);
+            qe1 = m1.train2(Mvs, Ev, false);
+            Pl1[1] += qe1;
+            Pl1[2] += 1;
+            qe2 = m2.train2(Mvs, Ev, true);
+            Pl2[1] += qe2;
+            Pl2[2] += 1;
+          }
+        }
+      }
+
+      sys.println(str.fmt("Session: %v.", [. iss]));
+      PSs = []/[. if]/; // [. id, qerror]
+      for (P = Players)
+        PSs.push([. P[0], P[1] / math.itof(P[2])]);
+      PSs.sort(\E1, E2 -> return E1[1] < E2[1];);
+      for (i, E = PSs)
+        if (i < 10 | i >= PSs.size() - 10)
+          sys.println(str.fmt("  P[%v]: %v", [. E[0], E[1]]));
+        else if (i == 10)
+          sys.println("  -------------------");
+
+      if (db.getStop()) {
+        return;
+      }
+    }
+
+    mxId = [-1];
+    for (id = db.list()) if (mxId! < id) mxId! = id;
+
+    PSs = []/[. iif]/; // [. ix, id, qerror]
+    for (i, P = Players)
+      PSs.push([. i, P[0], P[1] / math.itof(P[2])]);
+    PSs.sort(\E1, E2 -> return E1[2] < E2[2];);
+    for (i, E = PSs) {
+      if (i < cts.keptPlayers) db.writeMachine(E[1], Mchs[E[0]]);
+      else db.removeMachine(E[1]);
+    }
+
+    sys.println("END OF SEASON");
+    sys.println("Trainings:");
+    for (E = PSs[:10]) {
+      :machine m = Mchs[E[0]];
+      sys.println(str.fmt("  M[%v]: %v", [. E[1], m.trainCounter]));
+    }
+
+    Players.clear();
+    for (id = db.list()) Players.push([. id, 0.0, 0]);
+    for (i = Players.size():cts.playersNumber) {
+      mxId! += 1;
+      Players.push([. mxId!, 0.0, 0]);
+    }
+
+    Mchs.clear();
+    for (P = Players) Mchs.push(db.readMachine(P[0]));
+  }
+};

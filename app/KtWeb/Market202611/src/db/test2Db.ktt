@@ -1,0 +1,23 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests data base
+
+import "test2/geckoTests/sessionIdTb";
+import "cts";
+
+/// Data base file.
+//: [|s]
+dpath = \ -> return file.cat(cts.dataPath(), ["test2"]);;
+
+/// Gecko test directory.
+//: [|s]
+geckoPath = \ -> return file.cat(dpath(), ["geckoTests"]);;
+
+/// Initializes data base.
+//: [|]
+init = \ -> {
+  file.mkdir(geckoPath());
+
+  sessionIdTb.init();
+};

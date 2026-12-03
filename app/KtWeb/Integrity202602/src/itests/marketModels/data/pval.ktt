@@ -1,0 +1,22 @@
+// Copyright 18-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+// Ranking period value
+
+import "dval";
+
+(pval) [. s[(dval)]];
+
+
+//: (pval)
+new : period, dvalues;
+
+//: [s|(pval)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[period]),
+    arr.fromJs(A[dvalues], dval.fromJs)
+  ];
+};
+

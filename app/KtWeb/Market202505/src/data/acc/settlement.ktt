@@ -12,7 +12,7 @@ import "ldg";
 ///   ledger     : Settlement ledger.
 ///   Portfolio  : Settlement stocks portfolio. It is a dictionary {nick -> [stocks, price]},
 ///                where price is the unitary average price of each stock.
-///   PortfolioFx: Settlement fixed incomes portfolio. It is a dictionary {nick -> nominal}.
+///   PortfolioFx: Settlement fixed incomes portfolio. It is a dictionary {id -> nominal}.
 ///   Errors     : Errors when calculating ledger and portfolio.
 //: [. (ldg){[. if]}{i}[s]]
 new : ledger, Portfolio, PortfolioFx, Errors;

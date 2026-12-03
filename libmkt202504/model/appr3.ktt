@@ -1,12 +1,12 @@
 // Copyright 06-Apr-2024 ºDeme
 // GNU General Public License - V3 <http://www.gnu.org/licenses/>
 
-/// Approximations (2) model.
+/// Approximations (3) model.
 
 import "../model";
 import "doc/appr3Doc";
 
-/// Returns a new 'appr2' model.
+/// Returns a new 'appr3' model.
 //: [|(model)]
 new = \ -> return model.new(
     "APRX3",
@@ -72,8 +72,8 @@ refs = \:arr Closes, :arr Params -> {
   Refs = []/f/;
   for (cl = Cls0) Refs.push(cl * downStart);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr PrvCloses = Closes.get(idate - 1);
@@ -105,7 +105,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };

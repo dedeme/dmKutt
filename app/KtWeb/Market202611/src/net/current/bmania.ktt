@@ -1,0 +1,109 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current data from BMANIA.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/currentQ";
+
+_
+url = "https://www.bolsamania.com/mercado/Mercado-continuo";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), currentQ.aToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.common(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Reads current stock values from 'Mercado continuo'.
+/// Returns [. error, []] or ["", [[stocksValues]]]
+//: [|[. [[(currentQ)]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.common(url);
+  if (err != "") return [. []/[(currentQ)]/, err];
+  :str html = htmlOp!;
+
+  start = html.indexFrom("<tbody>", 0);
+  if (start == -1)
+    return [. []/[(currentQ)]/, "Page start '<tbody>' not found"];
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[(currentQ)]/, "Page end '</tbody>' not found"];
+
+  Qs = []/(currentQ)/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom('<tr class="xs-grid">', trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("</tr>", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      break;
+    }
+
+    // CODE
+
+    codeStart = html.indexFrom("/accion/", trStart);
+    if (codeStart == -1 | codeStart > trEndV!) {
+      continue;
+    }
+    codeEnd = html.indexFrom('"', codeStart);
+    if (codeEnd == -1 | codeEnd > trEndV!) {
+      continue;
+    }
+    code = html[codeStart + 8:codeEnd];
+
+    // VALUE
+
+    valueStartV = [html.indexFrom("<span ", codeEnd)];
+    if (valueStartV! == -1 | valueStartV! > trEndV!) {
+      Qs.push(currentQ.new(code, -1.0));
+      continue;
+    }
+    valueStartV! = html.indexFrom(">", valueStartV! + 6);
+    if (valueStartV! == -1 | valueStartV! > trEndV!) {
+      Qs.push(currentQ.new(code, -1.0));
+      continue;
+    }
+
+    valueEnd = html.indexFrom("€", valueStartV! + 1);
+    if (valueEnd == -1 | valueEnd > trEndV!) {
+      Qs.push(currentQ.new(code, -1.0));
+      continue;
+    }
+    valueS = html[valueStartV! + 1:valueEnd];
+    valueOp = math.fromIso(valueS);
+    if (!valueOp) arr.push(valueOp, -1.0);
+    value = valueOp! <= 0.0 ? -1.0 : valueOp!;
+
+    Qs.push(currentQ.new(code, value));
+  }
+
+  return [. [Qs], ""];
+};
+

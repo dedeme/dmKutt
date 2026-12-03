@@ -1,0 +1,36 @@
+// Copyright 16-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Summary page.
+
+import "libdm/svrp";
+import "data/fail";
+import "itests/marketModels/mkMdAll";
+import "itests/market/marketAll";
+import "itests/stocks/stocksAll";
+import "itests/hconta/hcontaAll";
+import "itests/kron/kronAll";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "test": {
+      target = js.rs(Rq\target);
+      :arr Fails = switch (target) {
+        "MkMd": mkMdAll.tests();
+        "Market": marketAll.tests();
+        "Stocks": stocksAll.tests();
+        "Hconta": hcontaAll.tests();
+        "Kron": kronAll.tests();
+        default: throw([]/[(fail)]/, "Test " + target + " not found");
+      };
+
+      return svrp.mk({
+        Fails: Fails.toJs(fail.toJs)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};
+

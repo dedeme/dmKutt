@@ -1,0 +1,140 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to play.
+
+import "libnn/binnet";
+import "data/board";
+import "data/machine";
+import "db";
+
+/// Makes a match between 2 machines and returns its moves and result.
+/// The result returned is:
+///   1.0 -> White (starter player) wins.
+///   0.5 -> Drawn.
+///   0.0 -> Black wins.
+///   mWhite: Starter machine.
+///   wBlack: The other machine.
+///
+//: [ (machine)(machine) | [. [i]f] ]
+machines = \:machine mWhite, :machine mBlack -> {
+  Mvs = []/i/;
+  bV = [board.new()];
+
+  for (i = 0:21) {
+    {
+      :board b = bV!;
+      mv = mWhite.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 1.0];
+      bV! = b1;
+    }
+    {
+      :board b = bV!;
+      mv = mBlack.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 0.0];
+      bV! = b1;
+    }
+  }
+
+  return [. Mvs, 0.5];
+};
+
+/// Console game
+///   id: Machine identifier (000, 001, 002, ...)
+///   isUserWhite: If 'true' user plays with white discs.
+//: [b|]
+game = \isUserWhite -> {
+  // Returns [. newBoard, move]
+  //: [(board)b|[. (board)i]]
+  userMove = \:board b1, isWhite -> {
+    sys.println(b1.toStr());
+    sys.println("Your move (0-6)");
+    mvV = [-1];
+    while () {
+      chV = [""];
+      while () {
+        chV! = sys.readChar();
+        if (str.index("0123456", chV!) != -1) break;
+        sys.println("Only (0-6) is valid");
+      }
+      mvV! = math.stoi(chV!)!;
+      if (b1.canMove(mvV!)) break;
+      sys.println("Move " + chV! + " is not valid");
+    }
+    mv = mvV!;
+
+    b2 = b1.move(mv);
+
+    return [. b2, mv ];
+  };
+
+  MchIds = db.list();
+  idV = [0];
+  tmV = [machine.tm(db.readMachine(MchIds[0]))];
+  for (id = MchIds) {
+    :machine m = db.readMachine(id);
+    if (m.tm() < tmV!) {
+      idV! = id;
+      tmV! = m.tm();
+    }
+  }
+  id = idV!;
+
+  b = board.new();
+  :machine m = db.readMachine(id);
+
+  Mvs = []/i/;
+  bV = [b];
+  isWhiteV = [true];
+  isWinV = [false];
+  for (i = 0:21) {
+    if (isUserWhite) {
+      :board b2, mv = userMove(bV!, isWhiteV!);
+      bV! = b2;
+      Mvs.push(mv);
+      if (b2.isWinner(mv)) {
+        isWinV! = true;
+        break;
+      }
+      isWhiteV! = !isWhiteV!;
+    }
+
+    {
+      mv = m.move(bV!);
+      b2 = board.move(bV!, mv);
+      bV! = b2;
+      Mvs.push(mv);
+
+      if (b2.isWinner(mv)) {
+        isWinV! = true;
+        break;
+      }
+
+      isWhiteV! = !isWhiteV!;
+    }
+
+    if (!isUserWhite) {
+      :board b2, mv = userMove(bV!, isWhiteV!);
+      bV! = b2;
+      Mvs.push(mv);
+      if (b2.isWinner(mv)) {
+        isWinV! = true;
+        break;
+      }
+      isWhiteV! = !isWhiteV!;
+    }
+  }
+
+  sys.println(board.toStr(bV!));
+  sys.println(isWinV!
+    ? isWhiteV! == isUserWhite
+      ? "You win"
+      : "I win"
+    : "Draw"
+  );
+
+};

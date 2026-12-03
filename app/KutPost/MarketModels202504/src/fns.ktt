@@ -10,7 +10,7 @@ import "cts";
 /// For 'deviation' returns only only one value with the deviation of the
 /// greater 'crrAverage' value,
 ///   tp: Type of statistics ("average", "crrAverage", "deviation")
-///   Rss: Values to make calculations. (days (rows) x invs (cols))
+///   Vss: Values to make calculations. (days (rows) x invs (cols))
 /// NOTE: When in a calculus, some historic value is -1, the final result is
 ///       also -1.
 //: [s[[i]]|[i]]

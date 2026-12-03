@@ -1,0 +1,149 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests simple test page.
+
+import "libgecko/gecko";
+import "libgecko/data";
+import "libgecko/action";
+//import "libgecko/scroll";
+import "test2/rp";
+import "../gkmain";
+
+_
+url = "http://127.0.0.1:8008/GeckoCheck/test/scroll.html";
+
+/// Executes tests and prints in strdout a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "Page data"} -> if 'get' is 'page' or 'result'.
+///   rq: b64 JSON object with at least the next fields:
+///         'source' of type 's' -> Indicates group and page to text.
+///                                 For example: "testSimple".
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page", "result": pageInfo();
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+
+//  Generate the page information.
+//   RETURN: Response made for module 'rp'.
+//: [|s]
+pageInfo = \ -> {
+  err1 = gkmain.open();
+  if (err1 != "") return rp.error(err1);
+  gecko.go(url);
+
+  htmlOp, err2 = data.source();
+  if (err2 != "") return rp.error(err2);
+  html = htmlOp!;
+
+  dvOp, err3 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'dv\']"}'
+  );
+  if (err3 != "") return rp.error(err3);
+  dv = dvOp!;
+
+  dv2Op, err4 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'dv2\']"}'
+  );
+  if (err4 != "") return rp.error(err4);
+  dv2 = dv2Op!;
+
+  bt2Op, err6 = data.element(
+    '{"using": "xpath", "value": "//button[@id=\'bt2\']"}'
+  );
+  if (err6 != "") return rp.error(err6);
+  bt2 = bt2Op!;
+
+  tx = [""];
+  tx2 = [""];
+  vs = [""];
+  vs2 = [""];
+
+  {
+    txOp, err = data.visual(dv, "text");
+    if (err != "") return rp.error(err);
+    tx! = txOp!;
+    tx2Op, err2 = data.visual(dv2, "text");
+    if (err2 != "") return rp.error(err2);
+    tx2! = tx2Op!;
+
+    vsOp, err3 = action.exec("{" +
+      "\"script\":" +
+        js.ws("return document.getElementById('dv').checkVisibility()") +
+      ", \"args\": []" +
+    "}");
+    if (err3 != "") return rp.error(err3);
+    vs! = vsOp!;
+    vs2Op, err4 = action.exec("{" +
+      "\"script\":" +
+        js.ws("return document.getElementById('dv2').checkVisibility()") +
+      ", \"args\": []" +
+    "}");
+    if (err4 != "") return rp.error(err4);
+    vs2! = vs2Op!;
+
+  }
+
+  // CLICK IN BT2
+
+  txc = [""];
+  txc2 = [""];
+  action.click(bt2);
+
+  {
+    txOp, err = data.visual(dv, "text");
+    if (err != "") return rp.error(err);
+    txc! = txOp!;
+    tx2Op, err2 = data.visual(dv2, "text");
+    if (err2 != "") return rp.error(err2);
+    txc2! = tx2Op!;
+  }
+
+  // CLICK IN BT
+
+  txcc = [""];
+  txcc2 = [""];
+  {
+    , err0 = action.exec("{" +
+      "\"script\":" +
+        js.ws("document.getElementById('bt').click()") +
+      ", \"args\": []" +
+    "}");
+    if (err0 != "") return rp.error(err0);
+
+    txOp, err = data.visual(dv, "text");
+    if (err != "") return rp.error(err);
+    txcc! = txOp!;
+    tx2Op, err2 = data.visual(dv2, "text");
+    if (err2 != "") return rp.error(err2);
+    txcc2! = tx2Op!;
+  }
+
+
+  return rp.value(js.ws(
+    "SOURCE:\n" + html +
+    "\n\nBEFORE CLICKS:\n" +
+    "\ntx: " + tx! +
+    "\ntx2: " + tx2! +
+    "\nvs: " + vs! +
+    "\nvs2: " + vs2! +
+    "\n\nAFTER CLICK IN BT2:\n" +
+    "\ntx: " + txc! +
+    "\ntx2: " + txc2! +
+    "\n\nAFTER CLICK IN BT:\n" +
+    "\ntx: " + txcc! +
+    "\ntx2: " + txcc2!
+  ));
+};

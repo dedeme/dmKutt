@@ -1,0 +1,207 @@
+// Copyright 15-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to retrieve data of a page.
+/// Functions of this module should be called after call 'gacko.go'
+
+import "curl";
+import "gecko";
+
+/// Returns the html source of page.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [|[. [s]s]]
+source = \ -> {
+  rp0Op, err0 = curl.get(file.cat(gecko.idPathOp!, ["source"]));
+  if (err0 != "") return [. []/s/, err0];
+  rpOp, err = gecko.rp2rs(rp0Op!);
+  if (err != "") return [. []/s/, err];
+  return [. [js.rs(rpOp!)], ""];
+};
+
+// Helper of 'element' and "subelement"
+_
+//: [ss|[. [s]s]]
+elementHelper = \url, rq -> {
+  r0Op, err0 = curl.post(url, rq);
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  :dic R = js.ro(rOp!);
+  idOp = R.get("element-6066-11e4-a52e-4f735466cecf");
+  if (!idOp) return [. []/s/, "Request " + rq + ": Element not found"];
+  return [. [js.rs(idOp!)], ""];
+};
+
+/// Returns the first page element identifier.
+/// NOTE: xpath examples:
+///       "//button[@id='ok']"                   <id value>
+///       '//button[text()="Submit"]'            <exact text>
+///       '//button[normalize-space()="Submit"]' <trims whitespace>
+///       '//*[contains(text(), "Submit")]'      <partial match>
+///       '//a[.="Click here"]'                  <string value of element>
+///       '//span[contains(normalize-space(.), "Hello")]'
+///   rq    : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///           Examples:
+///           Strategy            Example value
+///           -----------------   --------------------
+///           css selector        "button.submit"
+///           xpath               "//button[@id='ok']"
+///           tag name            "button"
+///           link text           "Click me"
+///           partial link text   "Click me"
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [s|[. [s]s]]
+element = \rq ->
+  return elementHelper(file.cat(gecko.idPathOp!, ["element"]), rq);;
+
+/// Returns the first page subelement identifier.
+///   elId    : Element container.
+///   rq      : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///             See 'element'.
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [ss|[. [s]s]]
+subelement = \elId, rq ->
+  return elementHelper(
+    file.cat(gecko.idPathOp!, ["element", elId, "element"]), rq
+  );;
+
+// Helper of 'element' and "subelement"
+_
+//: [ss|[. [s]s]]
+elementsHelper = \url, rq -> {
+  r0Op, err0 = curl.post(url, rq);
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  :arr R = js.ra(rOp!);
+  Ids = []/s/;
+  for (e = R) {
+    :dic E = js.ro(e);
+    idOp = E.get("element-6066-11e4-a52e-4f735466cecf");
+    if (!!idOp) Ids.push(js.rs(idOp!));
+  }
+  return [. Ids, ""];
+};
+
+/// Returns array of page element identifiers.
+///   rq     : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///            See 'element'.
+///   RETURNS: [. [], error] or [. [ids], ""]
+///            NOTE:
+///              [. [], ""] is a valid response where no elements were found.
+//: [s|[. [s]s]]
+elements = \rq ->
+  return elementsHelper(file.cat(gecko.idPathOp!, ["elements"]), rq);;
+
+/// Returns array of page subelement identifiers.
+///   elId   : Element container.
+///   rq     : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///            See 'element'.
+///   RETURNS: [. [], error] or [. [ids], ""]
+///            NOTE:
+///              [. [], ""] is a valid response where no elements were found.
+//: [ss|[. [s]s]]
+subelements = \elId, rq ->
+  return elementsHelper(
+    file.cat(gecko.idPathOp!, ["element", elId, "elements"]), rq
+  );;
+
+/// Returns a shawdow root identifier.
+///   elId   : Element container of the shadow root.
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [s|[. [s]s]]
+shadow = \elId -> {
+  r0Op, err0 = curl.get(
+    file.cat(gecko.idPathOp!, ["element", elId, "shadow"])
+  );
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  :dic R = js.ro(rOp!);
+  idOp = R.get("shadow-6066-11e4-a52e-4f735466cecf");
+  if (!idOp) return [. []/s/, "Shadow root of " + elId + " not found"];
+  return [. [js.rs(idOp!)], ""];
+};
+
+/// Returns the first shadow element identifier.
+///   elId    : Shadow root.
+///   rq      : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///             See 'element'.
+///             NOTE: Only the selector "css selector" works and it works
+///                   as if it were the selector "tag name".
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [ss|[. [s]s]]
+shadowElement = \elId, rq ->
+  return elementHelper(
+    file.cat(gecko.idPathOp!, ["shadow", elId, "element"]), rq
+  );;
+
+/// Returns array of shadow root element identifiers.
+///   elId   : Element container.
+///   rq     : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///            See 'element'.
+///            NOTE: Only the selector "css selector" works and it works
+///                  as if it were the selector "tag name".
+///   RETURNS: [. [], error] or [. [ids], ""]
+///            NOTE:
+///              [. [], ""] is a valid response where no elements were found.
+//: [ss|[. [s]s]]
+shadowElements = \elId, rq ->
+  return elementsHelper(
+    file.cat(gecko.idPathOp!, ["shadow", elId, "elements"]), rq
+  );;
+
+/// Returns the fallow visual values:
+///     text -> string value. Visual text.
+///     name -> string value. Tag name.
+///     rect -> value type { "x": 10, "y": 20, "width": 100, "height": 50 }.
+///     enabled -> boolean value.
+///     selected -> boolean value.
+///   elId   : Element container.
+///   name   : Value name.
+///   RETURNS: [. [], error] or [. [propertyValue (string JSON)], ""]
+//: [ss|[. [s]s]]
+visual = \elId, name -> {
+  switch (name) {
+    "text", "name", "rect", "enabled", "selected": {}
+    default: return [. []/s/, "Visual value '" + name + "' not found"];
+  }
+
+  r0Op, err0 = curl.get(
+    file.cat(gecko.idPathOp!, ["element", elId, name])
+  );
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  return [. [rOp!], ""];
+};
+
+/// Returns the element javscript property ("value", "checked", ...)
+///   elId   : Element container.
+///   name   : Poperty name.
+///   RETURNS: [. [], error] or [. [propertyValue (stringJSON)], ""]
+//: [ss|[. [s]s]]
+property = \elId, name -> {
+  r0Op, err0 = curl.get(
+    file.cat(gecko.idPathOp!, ["element", elId, "property", name])
+  );
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  return [. [rOp!], ""];
+};
+
+/// Returns element HTML attribute ("href", "class", ...)
+///   elId   : Element container.
+///   name   : Poperty name.
+///   RETURNS: [. [], error] or [. [propertyValue (stringJSON)], ""]
+//: [ss|[. [s]s]]
+attribute = \elId, name -> {
+  r0Op, err0 = curl.get(
+    file.cat(gecko.idPathOp!, ["element", elId, "attribute", name])
+  );
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  return [. [rOp!], ""];
+};

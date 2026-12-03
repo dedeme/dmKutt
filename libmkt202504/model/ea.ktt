@@ -28,8 +28,7 @@ new = \ -> return model.new(
 ///   Params: Model parameters.
 //: [[. bf[f]]f[f] | [. bf[f]]]
 ref = \Ref, cl, Params -> {
-  idays = math.ftoi(Params[0]);
-  days = math.itof(idays);
+  days = Params[0];
   daysUp = days + 1.0;
   strip = Params[1];
   stripUp = 1.0 + strip;
@@ -66,8 +65,8 @@ ref = \Ref, cl, Params -> {
 
 //: [ [[f]][f] | [[f]] ]
 refs = \:arr Closes, :arr Params -> {
-  idays = math.ftoi(Params[0]);
-  days = math.itof(idays);
+  days = Params[0];
+  idays = math.ftoi(days);
   daysUp = days + 1.0;
   strip = Params[1];
   stripUp = 1.0 + strip;
@@ -80,8 +79,8 @@ refs = \:arr Closes, :arr Params -> {
   :arr Refs = arr.map(Closes[0], \cl -> return cl * stripDown;);
   Avgs = arr.copy(Closes[0]);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes[idate];
 
@@ -115,7 +114,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };

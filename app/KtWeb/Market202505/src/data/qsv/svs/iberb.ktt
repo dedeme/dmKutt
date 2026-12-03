@@ -8,5 +8,5 @@ import "../qsv";
 /// Constructor.
 //: [|(qsv)]
 new = \-> return qsv.new(
-  "IBERB", "Iberbolsa", qsv.inactive, qsv.active, qsv.undef
+  "IBERB", "Iberbolsa", qsv.active, qsv.undef, qsv.undef
 );;

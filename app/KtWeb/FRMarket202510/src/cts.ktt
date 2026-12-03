@@ -17,7 +17,7 @@ dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;
 /// Number of steps for evaluation
 evalSteps = 20;
 /// Minimum sales for year to compute results.
-minSales = 17;
+minSales = 5;
 
 /// Data base ------------------------------------------------------------------
 
@@ -43,13 +43,13 @@ cosPath = "/dm/KtWeb/dmcgi/Market/cos.tb";
 /// Simulation bases.
 //: [|{[f]}]
 paramBases = \ -> return {
-    "APRX": [0.15, 0.005],
-    "APRX2": [0.15, 0.005],
-    "APRX3": [0.15, 0.005],
-    "ME": [5.0, 0.01],
-    "ME2": [5.0, 0.01],
-    "MM": [5.0, 0.01],
-    "MX_MN": [5.0, 0.01],
+    "APRX": [0.10, 0.0025],
+    "APRX2": [0.10, 0.0025],
+    "APRX3": [0.10, 0.0025],
+    "ME": [2.0, 0.03],
+    "ME2": [2.0, 0.03],
+    "MM": [2.0, 0.03],
+    "MX_MN": [2.0, 0.03],
     "QFIJO": [0.05],
     "QMOV": [0.05],
     "SPRS": [0.015],
@@ -62,15 +62,15 @@ paramBases = \ -> return {
 /// Simulation base increments.
 //: [|{[f]}]
 paramBaseIncs = \ -> return {
-    "APRX": [0.01, 0.005],
-    "APRX2": [0.01, 0.005],
-    "APRX3": [0.01, 0.005],
-    "ME": [2.0, 0.005],
-    "ME2": [2.0, 0.005],
-    "MM": [2.0, 0.005],
-    "MX_MN": [2.0, 0.005],
-    "QFIJO": [0.01],
-    "QMOV": [0.01],
+    "APRX": [0.01, 0.0025],
+    "APRX2": [0.01, 0.0025],
+    "APRX3": [0.01, 0.0025],
+    "ME": [1.0, 0.005],
+    "ME2": [1.0, 0.005],
+    "MM": [1.0, 0.005],
+    "MX_MN": [1.0, 0.005],
+    "QFIJO": [0.005],
+    "QMOV": [0.005],
     "SPRS": [0.001],
     "SS_BB": [0.01, 0.004],
     "SSBB0": [0.01],
@@ -81,9 +81,9 @@ paramBaseIncs = \ -> return {
 /// Number of decimal positions in values of simulation parameters.
 //: [|{[i]}]
 paramFmts = \ -> return {
-    "APRX": [2, 3],
-    "APRX2": [2, 3],
-    "APRX3": [2, 3],
+    "APRX": [2, 4],
+    "APRX2": [2, 4],
+    "APRX3": [2, 4],
     "ME": [0, 3],
     "ME2": [0, 3],
     "MM": [0, 3],
@@ -98,7 +98,7 @@ paramFmts = \ -> return {
   };;
 
 /// Maximum number of decimals for formating parameters.
-paramMaxDec = 3;
+paramMaxDec = 4;
 
 /// Delay days after a sale with losses (7 days per week) (FRMarket).
 daysLoss7 = 63;

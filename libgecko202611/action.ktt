@@ -1,0 +1,56 @@
+// Copyright 19-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to make actions inside a web page.
+/// Functions of this module should be called after call 'gacko.go'
+
+import "curl";
+import "gecko";
+
+/// Clicks over an element.
+///   elId    : Element container.
+///   RETURNS: error or "".
+//: [s|s]
+click = \elId -> {
+  , err = curl.post(
+    file.cat(gecko.idPathOp!, ["element", elId, "click"]), "{}"
+  );
+  return err;
+};
+
+/// Execute javascript synchronously.
+///   rq: Json request. {"script": "...", "args": [...]}
+///       Example:
+///         REQUEST
+///         {
+///           "script": "arguments[0].textContent = arguments[1];" +
+///                     "return arguments[0].textContent;",
+///           "args": [
+///             {"element-6066-11e4-a52e-4f735466cecf": "a1b2c3d4"},
+///             "Hello, Firefox!"
+///           ]
+///         }
+///         RESPONSE:
+///         {"value": "Hello, Firefox!"}
+///   RETURNS: [. [], error] or [. [javascriptReturn], ""]
+//: [s|[. [s]s]]
+exec = \rq -> {
+  rOp, err = curl.post(
+    file.cat(gecko.idPathOp!, ["execute/sync"]), rq
+  );
+  if (err != "") return [. []/s/, err];
+  return gecko.rp2rs(rOp!);
+};
+
+/// Execute javascript asynchronously.
+/// NOTE: It is supposed that the script does not return any thing.
+///   rq: Json request. {"script": "...", "args": [...]}
+///       Example: See 'exec'.
+///   RETURNS: error or ""
+//: [s|s]
+await = \rq -> {
+  , err = curl.post(
+    file.cat(gecko.idPathOp!, ["execute/async"]), rq
+  );
+  return err;
+};

@@ -74,8 +74,8 @@ refs = \:arr Closes, :arr Params -> {
   Refs = []/f/;
   for (cl = Cls0) Refs.push(cl * downStart);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr PrvCloses = Closes.get(idate - 1);
@@ -107,7 +107,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };

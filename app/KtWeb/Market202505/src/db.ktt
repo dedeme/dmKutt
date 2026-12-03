@@ -18,6 +18,8 @@ import "db/dailyDb";
 import "db/activityTb";
 import "db/initRefsTb";
 import "db/tableChecksTb";
+import "db/divsTb";
+import "db/currentServerTb";
 import "cts";
 _
 klen = 20;
@@ -49,8 +51,11 @@ init = \ -> {
     activityTb.init();
     initRefsTb.init();
     tableChecksTb.init();
+    divsTb.init();
+    currentServerTb.init();
     return;
   }
+
   throw "Data base already is initialized";
 };
 

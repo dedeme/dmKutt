@@ -1,0 +1,69 @@
+// Copyright 22-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Investor operations data base.
+
+import "cts";
+import "data/operations";
+import "data/operation";
+
+_
+//: [ sii | s]
+dpath = \mchType, nInputs, inv -> return file.cat(
+    cts.dataPath(),
+    [mchType, js.wi(nInputs), "inv" + js.wi(inv), "operations"]
+  );;
+_
+//: [ siis | s]
+path = \mchType, nInputs, inv, year ->
+  return file.cat(dpath(mchType, nInputs, inv), [year + ".tb"]);;
+
+/// Initialize table.
+///   mchType: Machine type.
+///   nInputs: Machine imputs number.
+///   inv    : Investor identifier.
+///   year   : Investor creation year.
+//: [ siis | ]
+init = \mchType, nInputs, inv, year -> {
+  file.cat(
+    cts.dataPath(),
+    [mchType, js.wi(nInputs), "inv" + js.wi(inv), "operations"]
+  ).mkdir();
+};
+
+/// Returns years with annotations, sorted from before to after.
+//: [ sii | [s] ]
+years = \mchType, nInputs, inv -> {
+  :arr Years0 = file.dir(dpath(mchType, nInputs, inv));
+  Years = Years0.map(\y -> return y[:-3];);
+  Years.sort(\y1, y2 -> return y1 < y2;);
+  return Years;
+};
+
+/// Reads operations.
+///   mchType: Machine type.
+///   nInputs: Machine imputs number.
+///   inv    : Investor identifier.
+///   year   : Investor creation year.
+//: [ siis | (operations) ]
+read = \mchType, nInputs, inv, year -> {
+  :file f = path(mchType, nInputs, inv, year);
+  if (f.exists()) return operations.fromJs(f.read());
+
+  year1 = js.wi(js.ri(year) + 1);
+  if (!f.exists()) return operations.new(0.0, [], []);
+
+  :operations opsTb = read(mchType, nInputs, inv, year1);
+  , profits, Pfl = opsTb.results("20200101");
+  return operations.new(profits, Pfl, []);
+};
+
+/// Writes operations.
+///   mchType: Machine type.
+///   nInputs: Machine imputs number.
+///   inv    : Investor identifier.
+///   year   : Investor creation year.
+///   Ops    : Operations to write.
+//: [ siis(operations) | ]
+write = \mchType, nInputs, inv, year, Ops ->
+  file.write(path(mchType, nInputs, inv, year), operations.toJs(Ops));;

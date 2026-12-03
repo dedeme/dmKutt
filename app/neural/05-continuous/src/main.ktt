@@ -1,0 +1,113 @@
+// Copyright 07-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+
+//: [ [i] | f ]
+rowToMch = \Row -> return 1.0 - 0.00045745 * math.itof(
+    Row[0] +
+    Row[1] * 3 +
+    Row[2] * 9 +
+    Row[3] * 27 +
+    Row[4] * 81 +
+    Row[5] * 243 +
+    Row[6] * 729
+  );;
+
+//: [|[. [f][f]]]
+fn1 = \ -> {
+  Xs = []/f/;
+  yV = [0.0];
+  for (i = 0:6) {
+    Row = []/i/;
+    for (j = 0:7) Row.push(math.rndi(3));
+    v = rowToMch(Row);
+    Xs.push(v);
+    yV! += v;
+  }
+  return [. Xs, [yV! / 6.0]];
+};
+
+//: [|[. [f][f]]]
+fn2 = \ -> {
+  Xs = []/f/;
+  yV = [0.0];
+  for (i = 0:6) {
+    Row = []/i/;
+    for (j = 0:7) Row.push(math.rndi(3));
+    v = rowToMch(Row);
+    Xs.push(v);
+    if (i % 2 == 0) yV! += v + v;
+  }
+  return [. Xs, [yV! / 6.0]];
+};
+
+//: [|[. [f][f]]]
+fn3 = \ -> {
+  Xs = []/f/;
+  yV = [0.0];
+  for (i = 0:6) {
+    Row = []/i/;
+    for (j = 0:7) Row.push(math.rndi(3));
+    v = rowToMch(Row);
+    Xs.push(v);
+    if (i == 0) yV! += v;
+  }
+  return [. Xs, [yV! / 1.0]];
+};
+
+//: [|[. [f][f]]]
+fn4 = \ -> {
+  Xs = []/f/;
+  yV = [0.0];
+  for (i = 0:6) {
+    if (i == 0) {
+      Row = []/i/;
+      for (j = 0:7) Row.push(math.rndi(3));
+      v = rowToMch(Row);
+      Xs.push(v);
+      yV! += v;
+    } else {
+      Xs.push(1.0);
+    }
+  }
+  return [. Xs, [yV! / 1.0]];
+};
+
+//: [ [. ii[|[. [f][f]]]] | [{[f]}] ]
+next = \GenObj -> {
+  ix, size, fn = GenObj;
+  if (ix >= size) return [];
+  else {
+    GenObj[0] += 1;
+    Xs, Ys = fn();
+    return [{X:Xs, Y:Ys}];
+  }
+};
+
+{
+
+//  /*
+{
+  id = "005";
+  sys.println(id);
+  t0 = time.now();
+  nn = binnet.new(6, 36, 1, 3, 3.0);
+  file.write("/home/deme/tmp/mm" + id + ".json", nn.toJs());
+//  nn = binnet.fromJs(file.read("/home/deme/tmp/mm36-3-3.0.json"));
+
+  nn.trainIt(iter.new([. [. 0, 12000000, fn1], next]), 10000, true);
+  t = time.now() - t0;
+
+  sys.println(str.fmt("Time: %v", [. t]));
+
+  for (i = 0:1000) {
+    Xs, Ys = fn1();
+    sys.println([. nn.predict(Xs), Ys,
+      math.round(math.abs(Ys! - nn.predict(Xs)!) / Ys!, 4),
+      math.round(math.abs(Ys! -  nn.predict(Xs)!) / 0.00045745, 0)
+    ]);
+  }
+}
+
+}

@@ -58,7 +58,7 @@ calc = \md, qts, Params -> {
 };
 
 
-// Calculates pices and references of model with 1 parameter.
+// Calculates prices and references of model with 1 parameter.
 // Returns [prices, accounting, references] each one with cts.simulationSteps
 //    elements.
 //: [(model)(quotes)|[. [i][i][i]]]
@@ -72,11 +72,11 @@ calc1 = \:model md, qts -> {
   return calc(md, qts, Params);
 };
 
-// Calculates pices and references of model with 2 parameters.
+// Calculates prices and references of model with 2 parameters.
 // Returns [prices, accounting, references] each one with
 //    cts.simulationSteps x cts.simulationSteps elements.
 //: [(model)(quotes)|[. [i][i][i]]]
-calc2 = \:model md, qts -> {
+calc2 = \:model md, :quotes qts -> {
   mdId = md.id;
   b0 = simParams.paramBases(mdId)[0];
   b1 = simParams.paramBases(mdId)[1];
@@ -89,4 +89,3 @@ calc2 = \:model md, qts -> {
 
   return calc(md, qts, Params);
 };
-

@@ -1,0 +1,8 @@
+// Copyright 20-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Data path.
+/// s
+dataPath = "/home/deme/.dmKuttApp/app/neural/06-fourInRow";

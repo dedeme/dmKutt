@@ -1,0 +1,154 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base management.
+
+import "libdm/log";
+import "data/machineFactory";
+import "data/machine0";
+import "data/machine1";
+import "data/player";
+import "data/cplayer";
+import "data/journeyCounter";
+import "data/evmatch";
+import "cts";
+
+_
+//: [|s]
+machinesPath = \ -> return file.cat(cts.dataPath(), ["machines"]);;
+_
+//: [|s]
+playersPath = \ -> return file.cat(cts.dataPath(), ["players.tb"]);;
+_
+//: [|s]
+cplayersPath = \ -> return file.cat(cts.dataPath(), ["cplayers.tb"]);;
+_
+//: [|s]
+journeyCounterPath = \ -> return file.cat(cts.dataPath(), ["journeyCounter.tb"]);;
+_
+//: [|s]
+matchCounterPath = \ -> return file.cat(cts.dataPath(), ["matchCounter.tb"]);;
+_
+//: [|s]
+evmatchesPath = \ -> return file.cat(cts.dataPath(), ["evmatches.tb"]);;
+
+/// Initializes data base.
+//: [|]
+init = \ -> {
+  if (!file.exists(cts.dataPath())) {
+    file.mkdir(machinesPath());
+
+    Players = []/(player)/;
+    Cplayers = []/(cplayer)/;
+
+    //: [si|]
+    createMachine = \tp, id -> {
+      mfOp = []/(machineFactory|A)/;
+      switch (tp) {
+        "(machine0)": mfOp.push(machineFactory.new0(machine0.new()));
+        "(machine1)": mfOp.push(machineFactory.new1(machine1.new()));
+        default: throw str.fmt("Machine type %v not found", [. tp]);
+      }
+      writeMachine(id, mfOp!);
+      p = player.new(id, 0, 0, 0.0, 1); // '1' avoids 'divison by 0' in Cplayers
+      Cplayers.push(p.toCplayer(mfOp!));
+      p.qerrorN = 0;
+      Players.push(p); // Corrects value '1'
+    };
+
+    id = [0];
+    for (i = 0:cts.machineNumber)
+      for (tp = machineFactory.types()) {
+        createMachine (tp, id!);
+        id! += 1;
+      }
+
+    writePlayers(Players);
+    writeCplayers(Cplayers);
+    writeEvmatches([]/(evmatch)/);
+
+    log.reset();
+  }
+};
+
+/// Read machine.
+///   id: Machine identifier (0, 1, ...)
+//: [i | (machineFactory|A)]
+readMachine = \id ->
+  return machineFactory.fromJs(
+    file
+    .cat(machinesPath(), [js.wi(id) + ".tb"])
+    .read()
+  );;
+
+/// Write machine.
+///   id: Machine identifier (0, 1, ...)
+///   mch: Machine to save.
+//: [i(machineFactory|A)|]
+writeMachine = \id, mch ->
+  file
+    .cat(machinesPath(), [js.wi(id) + ".tb"])
+    .write(machineFactory.toJs(mch))
+  ;;
+
+/// Remove machine.
+///   id: Machine identifier (0, 1, ...)
+//: [i|]
+removeMachine = \id ->
+  file
+    .cat(machinesPath(), [js.wi(id) + ".tb"])
+    .del()
+  ;;
+
+/// Returns list of current submachines
+//: [ | [i]]
+list = \ ->
+  return arr.map(file.dir(machinesPath()), \f -> return js.ri(f[:-3]););;
+
+/// Reads players list.
+//: [|[(player)]]
+readPlayers = \ -> return arr.fromJs(file.read(playersPath()), player.fromJs);;
+
+/// Writes players list.
+//: [[(cplayer)]|]
+writeCplayers = \Ps -> file.write(cplayersPath(), arr.toJs(Ps, cplayer.toJs));;
+
+/// Reads players list.
+//: [|[(cplayer)]]
+readCplayers = \ -> return arr.fromJs(file.read(cplayersPath()), cplayer.fromJs);;
+
+/// Writes players list.
+//: [[(player)]|]
+writePlayers = \Ps -> file.write(playersPath(), arr.toJs(Ps, player.toJs));;
+
+/// Reads season-journey counter.
+//: [|(journeyCounter)]
+readJourneyCounter = \ ->
+    if (!file.exists(journeyCounterPath())) return journeyCounter.new(0, 0, 0);
+    else return journeyCounter.fromJs(file.read(journeyCounterPath()));
+  ;
+
+/// Writes season-journey counter.
+//: [(journeyCounter)|]
+writeJourneyCounter = \c -> file.write(journeyCounterPath(), journeyCounter.toJs(c));;
+
+/// Reads march counter.
+//: [|i]
+readMatchCounter = \ ->
+    if (!file.exists(matchCounterPath())) return 0;
+    else return js.ri(file.read(matchCounterPath()));
+  ;
+
+/// Writes match counter.
+//: [i|]
+writeMatchCounter = \c -> file.write(matchCounterPath(), js.wi(c));;
+
+/// Read training matches.
+//: [|[(evmatch)]]
+readEvmatches = \ ->
+  return arr.fromJs(file.read(evmatchesPath()), evmatch.fromJs);;
+
+/// Writes training matches.
+//: [[(evmatch)]|]
+writeEvmatches = \:arr Ems ->
+  file.write(evmatchesPath(), Ems.toJs(evmatch.toJs));;

@@ -1,0 +1,113 @@
+// Copyright 26-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "../market/accounting";
+import "../stocks/mktPfReader";
+import "data/hSubgroup";
+import "data/hAcc";
+import "data/hSubacc";
+import "data/diaryEntry";
+import "data/hYear";
+import "reader";
+import "fns";
+
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+
+  :arr Fyears = reader.fyears();
+
+  for (fy = Fyears) {
+    :hYear y = reader.readYear(fy);
+    :arr Sgs = y.Subgroups;
+    :arr As = y.Accs;
+    :arr Sas = y.Subaccs;
+    :arr Entries = y.Diary;
+
+    for (:diaryEntry e = Entries) {
+      sumV = [0.0];
+      //: [b{f}|]
+      process = \isDebits, Anns -> {
+        for (k, v = Anns) {
+          if (!Sas.any(\:hSubacc e -> return k == e.n;))
+            Fails.push(fail.new2(
+              "Subaccount " + k + " not found",
+              sys.toStr(e)
+            ));
+          if (!As.any(\:hAcc e -> return k[:3] == e.n;))
+            Fails.push(fail.new2(
+              "Account " + k[:3] + " of " + k + " not found",
+              sys.toStr(e)
+            ));
+          if (!Sgs.any(\:hSubgroup e -> return k[:2] == e.n;))
+            Fails.push(fail.new2(
+              "Subgroup " + k[:2] + " of " + k + " not found",
+              sys.toStr(e)
+            ));
+
+          v2 = isDebits ? v : -v;
+          sumV! += v2;
+        }
+      };
+      process(true, e.Debits);
+      process(false, e.Credits);
+      if (sumV! != 0.0)
+        Fails.push(fail.new2(
+          "Unbalanced annotation (Differnce: " + math.ftos(sumV!) + ")",
+          sys.toStr(e)
+        ));
+    }
+  }
+
+  :hYear y = reader.readYear(Fyears.peek());
+  lastDateV = [""];
+  Ledger = {}/f/;
+  for (:diaryEntry e = y.Diary) {
+    //: [b{f}|]
+    process = \isDebits, Anns -> {
+      for (k, v = Anns) {
+        v2 = isDebits ? v : -v;
+        vOp = Ledger.get(k);
+        if (!vOp) Ledger.put(k, v2);
+        else Ledger.put(k, vOp! + v2);
+
+        if (k == "57202") lastDateV! = e.date;
+      }
+    };
+    process(true, e.Debits);
+    process(false, e.Credits);
+  }
+
+  mktCash = accounting.getCash(lastDateV!);
+  hcCash = Ledger["57202"];
+  if (hcCash != mktCash)
+    Fails.push(fail.new2(
+      "Cash values do not match",
+      fns.foundExp(
+        "(Market) " + sys.toStr(mktCash),
+        "(Hconta) " + sys.toStr(hcCash)
+      )
+    ));
+
+  :dic MkPf = mktPfReader.run(lastDateV!);
+  stStocks = arr.reduce(
+    MkPf.values(),
+    0.0,
+    \r, V -> return r + math.round(math.itof(V[0]) * V[1], 2);
+  );
+  hcStocks = Ledger["54000"];
+  if (hcStocks != stStocks)
+    Fails.push(fail.new2(
+      "Stocks balances do not match",
+      fns.foundExp(
+        "(Stocks) " + sys.toStr(stStocks),
+        "(Hconta) " + sys.toStr(hcStocks)
+      )
+    ));
+
+
+  return Fails;
+};

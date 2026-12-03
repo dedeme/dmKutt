@@ -1,0 +1,203 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current data from BMANIA.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/historicQ";
+
+_
+url = "https://www.bolsasymercados.es/es/bme-exchange/indices/ibex/historico/ibex-35-es0si0000005.html";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), historicQ.awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.wait(url, 2000);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [|[. [[. [(historicQ)][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.wait(url, 2000);
+  if (err != "") return [. []/[. [(historicQ)][s]]/, err];
+  :str html = htmlOp!;
+
+  now = time.toStr(time.now());
+  start = html.indexFrom("<tbody>", 0);
+  if (start == -1)
+    return [. []/[. [(historicQ)][s]]/, "Page start '<tbody>' not found"];
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[. [(historicQ)][s]]/, "Page end '</tbody>' not found"];
+
+  Qs = []/(historicQ)/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("<tr", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("</tr>", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      Ws.push("End of row '</tr>' not found");
+      break;
+    }
+
+    // DATE
+
+    dateStartV = [html.indexFrom("<td", trStart)];
+    if (dateStartV! == -1 | dateStartV! > trEndV!) {
+      Ws.push("Date start (1) '<td' not found");
+      continue;
+    }
+    dateStartV! = html.indexFrom(">", dateStartV!);
+    if (dateStartV! == -1 | dateStartV! > trEndV!) {
+      Ws.push("Date start '>' not found");
+      continue;
+    }
+    dateEnd = html.indexFrom('<', dateStartV!);
+    if (dateEnd == -1 | dateEnd > trEndV!) {
+      Ws.push("Date end '<' not found");
+      continue;
+    }
+    dateS = html[dateStartV! + 1:dateEnd];
+    dateOp = time.fromIso(dateS, "/");
+    if (!dateOp) {
+      Ws.push("Bad date '" + dateS + "'");
+      continue;
+    }
+    date = time.toStr(dateOp!);
+    if (date == now) continue; // skip current date.
+
+    // CLOSE
+
+    closeStartV = [html.indexFrom("<td", dateEnd)];
+    if (closeStartV! == -1 | closeStartV! > trEndV!) {
+      Ws.push("Close start '<td ' not found");
+      continue;
+    }
+    closeStartV! = html.indexFrom(">", closeStartV!);
+    if (closeStartV! == -1 | closeStartV! > trEndV!) {
+      Ws.push("Close start (2) '>' not found");
+      continue;
+    }
+    closeEnd = html.indexFrom("<", closeStartV!);
+    if (closeEnd == -1 | closeEnd > trEndV!) {
+      Ws.push("Close end '<' not found");
+      continue;
+    }
+    closeS = html[closeStartV! + 1:closeEnd];
+    closeOp = math.fromIso(closeS);
+    if (!closeOp) {
+      Ws.push("Bad close '" + closeS + "'");
+      arr.push(closeOp, -1.0);
+    }
+    close = closeOp! <= 0.0 ? -1.0 : closeOp!;
+
+    // OPEN
+
+    openStartV = [html.indexFrom("<td", closeEnd)];
+    if (openStartV! == -1 | openStartV! > trEndV!) {
+      Ws.push("Open start '<td ' not found");
+      continue;
+    }
+    openStartV! = html.indexFrom(">", openStartV!);
+    if (openStartV! == -1 | openStartV! > trEndV!) {
+      Ws.push("Open start '>' not found");
+      continue;
+    }
+    openEnd = html.indexFrom("<", openStartV!);
+    if (openEnd == -1 | openEnd > trEndV!) {
+      Ws.push("Open end '<' not found");
+      continue;
+    }
+    openS = html[openStartV! + 1:openEnd];
+    openOp = math.fromIso(openS);
+    if (!openOp) {
+      Ws.push("Bad open '" + openS + "'");
+      arr.push(openOp, -1.0);
+    }
+    open = openOp! <= 0.0 ? -1.0 : openOp!;
+
+    // MAXIMUM
+
+    maxStartV = [html.indexFrom("<td", openEnd)];
+    if (maxStartV! == -1 | maxStartV! > trEndV!) {
+      Ws.push("Maximum start '<td ' not found");
+      continue;
+    }
+    maxStartV! = html.indexFrom(">", maxStartV!);
+    if (maxStartV! == -1 | maxStartV! > trEndV!) {
+      Ws.push("Maximum start '>' not found");
+      continue;
+    }
+    maxEnd = html.indexFrom("<", maxStartV!);
+    if (maxEnd == -1 | maxEnd > trEndV!) {
+      Ws.push("Maximum end '<' not found");
+      continue;
+    }
+    maxS = html[maxStartV! + 1:maxEnd];
+    maxOp = math.fromIso(maxS);
+    if (!maxOp) {
+      Ws.push("Bad maximum '" + maxS + "'");
+      arr.push(maxOp, -1.0);
+    }
+    max = maxOp! <= 0.0 ? -1.0 : maxOp!;
+
+    // MINIMUM
+
+    minStartV = [html.indexFrom("<td", maxEnd)];
+    if (minStartV! == -1 | minStartV! > trEndV!) {
+      Ws.push("Minimum start (1) '<td ' not found");
+      continue;
+    }
+    minStartV! = html.indexFrom(">", minStartV!);
+    if (minStartV! == -1 | minStartV! > trEndV!) {
+      Ws.push("Minimum start (2) '>' not found");
+      continue;
+    }
+    minEnd = html.indexFrom("<", minStartV!);
+    if (minEnd == -1 | minEnd > trEndV!) {
+      Ws.push("Minimum end '<' not found");
+      continue;
+    }
+    minS = html[minStartV! + 1:minEnd];
+    minOp = math.fromIso(minS);
+    if (!minOp) {
+      Ws.push("Bad minimum '" + minS + "'");
+      arr.push(minOp, -1.0);
+    }
+    min = minOp! <= 0.0 ? -1.0 : minOp!;
+
+    Qs.push(historicQ.new(date, open, close, max, min, 0.0));
+  }
+
+  Qs.reverseIn();
+  return [. [[. Qs, Ws]], ""];
+};
+

@@ -1,0 +1,20 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Curl commands.
+
+/// Sends GET request.
+///   url  : Url to send.
+///  RETURN: [. [], error] or [. [response], ""]
+//: [s|[. [s]s]]
+get = \url -> return sys.cmd("curl", ["--silent", url]);;
+
+/// Sends POST request with JSON data.
+///   url  : Url to connect.
+///   json : JSON data.
+///  RETURN: [. [], error] or [. [response], ""]
+//: [ss|[. [s]s]]
+post = \url, json -> return sys.cmd(
+    "curl", ["--silent", "-H", "Content-Type: application/json", "-d", json, url]
+  );;
+

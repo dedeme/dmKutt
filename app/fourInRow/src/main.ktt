@@ -1,0 +1,143 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main module.
+import "libdm/log";
+import "data/cplayer";
+import "data/journeyCounter";
+import "cts";
+import "db";
+import "league";
+
+// import "test";
+
+/// Run switch
+runOp = []/b/;
+/// Stopped switch
+stoppedOp = []/b/;
+
+/// 'rp' is a dic JSONized.
+//: [ ss|s ]
+addErr = \msg, rp -> return js.wo({
+    err: js.ws(msg),
+    data: rp
+  });;
+
+{
+  key = bytes.fromArr([144,1,88,50,55,80,240,21,13,79,95,233,1,
+    163,142,114,84,137,78,169]).toStr();
+
+  log.init(file.cat(cts.dataPath(), ["log.tb"]), 1000);
+  db.init();
+
+//  if (true) {
+//    test.run();
+//    return;
+//  }
+
+  runOp.push(true);
+  stoppedOp.push(false);
+  thread.run(league.run);
+
+  try {
+    sv = tcp.server(11958, 5);
+    while () {
+      connOp, err0 = sv.accept();
+      if (!connOp) {
+        log.error(err0);
+        continue;
+      }
+      er = [""];
+      rp = [js.wo({})];
+
+      :tcp conn = connOp!;
+      bsOp, err = conn.read(200, 30);
+      if (!bsOp) {
+        e = conn.write(bytes.fromStr(cryp.encode(
+          key, addErr("Connection failed.\n" + err, rp!)
+        )));
+        if (e != "") log.error(err);
+        conn.closeConnection();
+        continue;
+      }
+
+      txOp = []/s/;
+      try {
+        txOp.push(cryp.decode(key, bytes.toStr(bsOp!)));
+      } catch (e) {
+        er! = e;
+      }
+      if (er! != "") {
+        err = conn.write(bytes.fromStr(cryp.encode(
+          key, addErr("B64 error.\n" + er!, rp!)
+        )));
+        if (err != "") log.error(err);
+        conn.closeConnection();
+        continue;
+      }
+
+      tx = txOp!;
+      switch (tx) {
+        "end": {
+          runOp! = false;
+          {
+            rp! = js.wo({
+              ok: js.wb(true)
+            });
+            err = conn.write(bytes.fromStr(cryp.encode(
+              key, addErr("", rp!)
+            )));
+            if (err != "") log.error(err);
+          }
+          conn.closeConnection();
+          sv.closeServer();
+          while () {
+            if (stoppedOp!) break;
+            sys.sleep(500);
+          }
+          break;                                // End while
+        }
+        "start": if (!runOp!) {
+            runOp! = true;
+            stoppedOp! = false;
+            thread.run(league.run);
+            rp! = js.wo({
+              ok: js.wb(true)
+            });
+          }
+        "stop": {
+            runOp! = false;
+            rp! = js.wo({
+              ok: js.wb(true)
+            });
+          }
+        "idata": {
+            :journeyCounter counter = db.readJourneyCounter();
+            Players = db.readCplayers();
+            rp! = js.wo({
+              isStarted: js.wb(runOp!),
+              journey: js.wi(counter.journey),
+              season: js.wi(counter.season),
+              matches: js.wi(counter.matches),
+              counter: js.wi(db.readMatchCounter()),
+              Players: arr.toJs(Players, cplayer.toJs)
+            });
+          }
+        default: {
+          er! = "Bad command '" + tx + "'";
+          sys.sleep (15000);
+        }
+      }
+
+      {
+        err = conn.write(bytes.fromStr(cryp.encode(
+          key, addErr(er!, rp!)
+        )));
+        if (err != "") log.error(err);
+        conn.closeConnection();
+      }
+    }
+  } catch (e) {
+    sys.println(e);
+  }
+}

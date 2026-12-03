@@ -1,0 +1,36 @@
+// Copyright 07-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Utilities to neural net management.
+
+/// Returns a number 'min <= x < max'.
+//: [ ff|f ]
+rand = \min, max ->  return math.rnd() * (max - min) + min;;
+
+/// Returns an array of 'i' elents with random values '0 <= x < 1'.
+//: [ i | [f] ]
+randArray = \n -> {
+  R = []/f/;
+  for (i = 0 : n) R.push(rand(-1.0, 1.0));
+  return R;
+};
+
+/// Returns a matrix of 'nrows' x 'ncols' with random values '0 <= x < 1'.
+//: [ ii | [[f]] ]
+randMatrix = \nrows, ncols -> {
+  Rs = []/[f]/;
+  for (i = 0 : nrows) Rs.push(randArray(ncols));
+  return Rs;
+};
+
+/// Returns 'x' proyected in values '0 <= x <= 1'
+/// See "http://localhost/img/sigmoid.png"
+//: [ f | f ]
+sigmoid = \x -> return 1.0 / (1.0 + math.exp(-x));;
+
+/// Returns sigmoid derivative of 'x', to compute gradientes to
+/// backpropagation.
+/// See "http://localhost/img/sigmoid-derivative.png"
+//: [ f | f ]
+sigmoidDeriv = \x -> return x * (1.0 - x);;
+

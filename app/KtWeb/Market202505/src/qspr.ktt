@@ -13,6 +13,8 @@ import "libmkt/cts" : mcts;
 import "data/qsprRs";
 import "data/co/cos";
 import "data/co/co";
+import "data/ibex";
+import "data/div";
 import "data/investor/investor";
 import "data/investor/istrategy";
 import "data/acc/ann";
@@ -21,7 +23,6 @@ import "data/acc/opr";
 import "data/acc/settlement";
 import "data/acc/currentFx";
 import "data/invOperation";
-import "data/ibex";
 import "data/chart/dailyInvestorData";
 import "data/chart/dailyChart";
 import "data/chart/profitsEntry";
@@ -48,11 +49,13 @@ import "db/invOperationsTb";
 import "db/ibexTb";
 import "db/daily/dailyChartsTb";
 import "db/oppTb";
+import "db/divsTb";
 import "net/readHistoric";
 import "net/readDaily";
 import "net/readCurrent";
 import "net/readIxs";
 import "net/readFi";
+import "net/readDivs";
 import "opp";
 import "cts";
 import "fns";
@@ -821,7 +824,7 @@ updateFinalQuotes = \ -> {
           ? Qvs[1][i] < 0.0
             ? Qvs[2][i]
             : Qvs[1][i]
-        : Qvs[1][i] < 0.0 & Qvs[2][i] < 0.0 & Qvs[1][i] == Qvs[2][i]
+        : Qvs[1][i] > 0.0 & Qvs[2][i] > 0.0 & Qvs[1][i] == Qvs[2][i]
           ? Qvs[1][i]
           : Qvs[0][i]
       );
@@ -932,6 +935,8 @@ updateOpportunityCosts = \ -> {
 createCurrentFxTb = \ -> {
   Anns = []/(ann)/;
   CAnns = []/(ann)/;
+  // NOTE: 2 years should be used because opr.stFxT does not conserve
+  //       the cost value.
   for (y = diariesDb.investorYears()[:2]) {
     for (:ann a = diariesDb.investorAnns(y)) {
       :opr op = a.op;
@@ -956,6 +961,7 @@ createCurrentFxTb = \ -> {
       CrrAnns.push(a);
   }
 
+  :arr OldValues = currentFxTb.read();
   Values = []/(currentFx)/;
   for (:ann a = CrrAnns) {
     :opr op = a.op;
@@ -963,7 +969,11 @@ createCurrentFxTb = \ -> {
     v, err = readFi.readValues(Ps[1], math.itof(op.nominal()), Ps[0]);
     if (err != "") {
       log.error(err);
-      Values.push(currentFx.new(Ps[0], Ps[1], op.price(), op.price()));
+      vOp = OldValues.find(\:currentFx v -> return v.id == Ps[0];);
+      if (!vOp)
+        Values.push(currentFx.new(Ps[0], Ps[1], op.price(), op.price()));
+      else
+        Values.push(vOp!);
     } else {
       Values.push(currentFx.new(Ps[0], Ps[1], op.price(), v));
     }
@@ -996,4 +1006,62 @@ createFxAuctionsTb = \ -> {
   if (!!Ws) for (w = Ws) log.warning(js.rs(w));
 
   fxAuctionsTb.writeJs(O["Auctions"]);
+};
+
+/// Update dividends table.
+//: [|]
+updateDivs = \ -> {
+  :arr Years = diariesDb.investorYears();
+  Anns = !Years ? []/(ann)/ : diariesDb.investorAnns(Years[0]);
+  :settlement set = ann.mkSettlement(Anns);
+  :dic Pf = set.Portfolio;
+
+  NkSvs = svCodesTb.read("BYM");
+  :cos cs = cosTb.read();
+
+  SvNks = {}/s/;
+  for (:co c = cs.Cos) {
+    if (c.isSelected) {
+      nick = c.nick;
+      sv0 = NkSvs[nick];
+      sv = sv0[str.lastIndex(sv0, "-")+1:];
+      SvNks.put(sv, nick);
+    }
+  }
+
+  :arr OldDivs = divsTb.read();
+  :arr NewDivs, Ws, err = readDivs.readBym(SvNks);
+
+  if (err != "") {
+    log.error("Updating dividends: " + err);
+    return;
+  }
+
+  for (w = Ws) log.warning("Updating dividends: " + w);
+
+  now = time.toStr(time.now());
+  NewDivs.filterIn(\:div d -> return d.discount >= now | d.pay >= now;);
+
+  for (:div d = NewDivs) {
+    nick = d.nick;
+    if (d.discount >= now) {
+      StPrOp = dic.get(Pf, nick);
+      if (!!StPrOp) {
+        d.stocks = StPrOp![0];
+        if (d.discount == now) d.generated = true;
+      }
+    } else {
+      oldDOp = OldDivs.find(\:div d -> return d.nick == nick;);
+      if (!!oldDOp) {
+        :div oldD = oldDOp!;
+        d.generated = oldD.generated;
+        if (d.generated)
+          d.stocks = oldD.stocks;
+        else
+          d.stocks = 0;
+      }
+    }
+  }
+
+  divsTb.write(NewDivs);
 };

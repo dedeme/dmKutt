@@ -11,11 +11,10 @@ import "cts";
 import "broker";
 
 /// Returns the result of a simulation.
-///   md      : Model.
 ///   qs      : Quotes to perform the simulation.
 ///   References: Companies references (days x cos).
-//: [(model)(quotes)[[f]]|(stRs)]
-open = \:model md, :quotes qts, :arr References -> {
+//: [(quotes)[[f]]|(stRs)]
+open = \:quotes qts, :arr References -> {
   ndates = arr.size(qts.Dates);
   ncos = arr.size(qts.Cos);
 
@@ -51,6 +50,7 @@ open = \:model md, :quotes qts, :arr References -> {
 
   purchasedV = [0];
   maxToBuyV = [cts.maxCos];
+
   Hreals[0] = cashV!;
   Haccs[0] = cashV!;
   Hrefs[0] = cashV!;
@@ -89,7 +89,7 @@ open = \:model md, :quotes qts, :arr References -> {
               bk = broker.buy(stocks, op);
               cashV! -= bk;
               dayCashV! -= bk;
-              Orders.push(order.new(date, nk, cts.orderBuy, stocks, op));
+              Orders.push(order.new(date, nk, order.buy, stocks, op));
               purchasedV! += 1;
               maxToBuyV! -= 1;
             }
@@ -114,7 +114,7 @@ open = \:model md, :quotes qts, :arr References -> {
           if (stocks > 0) {
             Stocks[ico] = 0;
             cashV! += broker.sell(stocks, op);
-            Orders.push(order.new(date, nk, cts.orderSell, stocks, op));
+            Orders.push(order.new(date, nk, order.sell, stocks, op));
             purchasedV! -= 1;
 
             if (op < Prices[ico] * cts.noLossMultiplicator)
@@ -178,15 +178,14 @@ open = \:model md, :quotes qts, :arr References -> {
 
 /// Returns the result of a simulation.
 /// Returns the the following 'dic'.
-///   - sales (n)   : Number of sales.
-///   - assets (n)  : cash + withdrawals + portfolio evaluated with closes.
-///   - accs (n)    : cash + withdrawals + portfolio evaluated with prices.
-///   - rfAssets (n): cash + withdrawals + portfolio evaluated with references.
-///   md        : Model.
+///   - sales (f)   : Number of sales.
+///   - assets (f)  : cash + withdrawals + portfolio evaluated with closes.
+///   - accs (f)    : cash + withdrawals + portfolio evaluated with prices.
+///   - rfAssets (f): cash + withdrawals + portfolio evaluated with references.
 ///   qts       : Quotes to perform the simulation.
 ///   References: Companies references (days x cos).
-//: [(model)(quotes)[[f]] | {f}]
-openSimple = \:model md, :quotes qts, :arr References -> {
+//: [(quotes)[[f]] | {f}]
+openSimple = \:quotes qts, :arr References -> {
   ndates = arr.size(qts.Dates);
   ncos = arr.size(qts.Cos);
   :arr Opens = qts.Opens;
@@ -296,17 +295,16 @@ openSimple = \:model md, :quotes qts, :arr References -> {
 };
 
 /// Returns the the following 'dic'.
-///   - sales (n)    : Number of sales.
-///   - assets (n)   : cash + withdrawals + portfolio evaluated with closes.
-///   - accs (n)     : cash + withdrawals + portfolio evaluated with prices.
-///   - refAssets (n): cash + withdrawals + portfolio evaluated with references.
-///   - profits (n)  : Profits ratio average. Portfolio evaluated with closes.
-///   - rfProfits (n): Profits ratio average. Portfolio evaluated with references.
-///   md        : Model.
+///   - sales (f)    : Number of sales.
+///   - assets (f)   : cash + withdrawals + portfolio evaluated with closes.
+///   - accs (f)     : cash + withdrawals + portfolio evaluated with prices.
+///   - refAssets (f): cash + withdrawals + portfolio evaluated with references.
+///   - profits (f)  : Profits ratio average. Portfolio evaluated with closes.
+///   - rfProfits (f): Profits ratio average. Portfolio evaluated with references.
 ///   qts       : Quotes to perform the simulation.
 ///   References: Companies references (days x cos).
-//: [(model)(quotes)[[f]] | {f}]
-openSimple2 = \:model md, :quotes qts, :arr References -> {
+//: [(quotes)[[f]] | {f}]
+openSimple2 = \:quotes qts, :arr References -> {
   :arr Opens = qts.Opens;
   :arr Closes = qts.Closes;
   ndates = arr.size(qts.Dates);
@@ -467,13 +465,13 @@ openSimple2 = \:model md, :quotes qts, :arr References -> {
 
 /// Returns the result of a simulation.
 /// Returns the the following 'dic'.
-///   - Sales ([n.])   : Number of sales.
+///   - Sales ([f.])   : Number of sales.
 ///                      One entry for each Parameter in the same order.
-///   - Assets ([n.])  : cash + withdrawals + portfolio evaluated with closes.
+///   - Assets ([f.])  : cash + withdrawals + portfolio evaluated with closes.
 ///                      One entry for each Parameter in the same order.
-///   - Accs ([n.])     : cash + withdrawals + portfolio evaluated with prices.
+///   - Accs ([f.])     : cash + withdrawals + portfolio evaluated with prices.
 ///                      One entry for each Parameter in the same order.
-///   - RfAssets ([n.]): cash + withdrawals + portfolio evaluated with references.
+///   - RfAssets ([f.]): cash + withdrawals + portfolio evaluated with references.
 ///                      One entry for each Parameter in the same order.
 ///   md      : Model.
 ///   qs      : Quotes to perform the simulation.
@@ -488,7 +486,7 @@ stGroup = \:model md, :quotes qts, :arr Params -> {
 
   for (i = 0:n) {
     References = md.refs(qts.Closes, Params.get(i));
-    Rs = openSimple(md, qts, References);
+    Rs = openSimple(qts, References);
     Sales.set(i, Rs\sales);
     Assets.set(i, Rs\assets);
     Accs.set(i, Rs\accs);
@@ -500,17 +498,17 @@ stGroup = \:model md, :quotes qts, :arr Params -> {
 
 /// Returns the result of a simulation.
 /// Returns the the following 'dic'.
-///   - Sales ([n.])    : Number of sales.
+///   - Sales ([f.])    : Number of sales.
 ///                       One entry for each Parameter in the same order.
-///   - Assets ([n.])   : cash + withdrawals + portfolio evaluated with closes.
+///   - Assets ([f.])   : cash + withdrawals + portfolio evaluated with closes.
 ///                       One entry for each Parameter in the same order.
-///   - Accs ([n.])     : cash + withdrawals + portfolio evaluated with prices.
+///   - Accs ([f.])     : cash + withdrawals + portfolio evaluated with prices.
 ///                      One entry for each Parameter in the same order.
-///   - RfAssets ([n.]) : cash + withdrawals + portfolio evaluated with references.
+///   - RfAssets ([f.]) : cash + withdrawals + portfolio evaluated with references.
 ///                       One entry for each Parameter in the same order.
-///   - Profits ([n.])  : Profits ratio average. Portfolio evaluated with Closes.
+///   - Profits ([f.])  : Profits ratio average. Portfolio evaluated with Closes.
 ///                       One entry for each Parameter in the same order.
-///   - RfProfits ([n.]): Profits ratio average. Portfolio evaluated with references.
+///   - RfProfits ([f.]): Profits ratio average. Portfolio evaluated with references.
 ///                       One entry for each Parameter in the same order.
 ///   md      : Model.
 ///   qs      : Quotes to perform the simulation.
@@ -526,14 +524,14 @@ stGroup2 = \:model md, :quotes qts, :arr Params -> {
   RfProfits = arr.new(0.0, n);
 
   for (i = 0:n) {
-    References = md.refs(qts.Closes, Params[i]);
-    Rs = openSimple2(md, qts, References);
-    Sales[i] = Rs\sales;
-    Assets[i] = Rs\assets;
-    Accs[i] = Rs\accs;
-    RfAssets[i] = Rs\rfAssets;
-    Profits[i] = Rs\profits;
-    RfProfits[i] = Rs\rfProfits;
+    References = md.refs(qts.Closes, Params.get(i));
+    Rs = openSimple2(qts, References);
+    Sales.set(i, Rs\sales);
+    Assets.set(i, Rs\assets);
+    Accs.set(i, Rs\accs);
+    RfAssets.set(i, Rs\rfAssets);
+    Profits.set(i, Rs\profits);
+    RfProfits.set(i, Rs\rfProfits);
   }
   return {Sales, Assets, Accs, RfAssets, Profits, RfProfits};
 };

@@ -30,10 +30,3 @@ noLossMultiplicator = 1.02;
 /// Cash limit to do a withdrawal (= initialCapital + bet + bet).
 withdrawalLimit = 330000.0;
 
-/// Type of order.
-orderBuy = 0;
-
-/// Type of order.
-/// n
-orderSell = 1;
-

@@ -1,0 +1,20 @@
+// Copyright 24-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "../market/accounting";
+import "../market/data/ann";
+import "../market/data/settlement";
+
+//: [s|{[. if]}]
+run = \lastDate -> {
+  :file accPath = accounting.accPath;
+  Years = arr.map(accPath.dir(), \tb -> return tb;);
+  Years.sort(\n1, n2 -> return n1 < n2;);
+  LastYearAnns = arr.fromJs(
+    js.ra(file.read(accPath.cat([Years.peek()])))[1],
+    ann.fromJs
+  );
+  arr.filterIn(LastYearAnns, \:ann a -> return a.date <= lastDate;);
+
+  return ann.mkSettlement(false, LastYearAnns)[settlement.Portfolio];
+};

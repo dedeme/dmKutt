@@ -1,0 +1,22 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main module of tests.
+
+import "geckoTests/gkmain";
+
+/// Executes tests and prints in strdout a JSON object of two possible types:
+///     {"error": "Mesage"} or
+///     {"value": JSON value}
+///   rq: b64 JSON object with at least a field 'module' of type 's'.
+//: [{s}|]
+exec = \Rq -> {
+  module = js.rs(Rq\module);
+  switch (module) {
+    "geckoTests": gkmain.exec(Rq);
+    default:
+      sys.print(js.wo({
+        "error": js.ws("'" + module + "' module not found")
+      }));
+  }
+};

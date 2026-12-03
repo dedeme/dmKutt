@@ -1,0 +1,62 @@
+// Copyright 07-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+
+//: [|[. [f][f]]]
+fn1 = \ -> {
+  Xs = []/f/;
+  for (i = 0:42)
+    Xs.push(switch (math.rndi(3)) {
+      0: 0.0;
+      1: 0.5;
+      default: 1.0;
+    });
+
+  return [. Xs, [Xs[0] == 1.0 | Xs[1] == 1.0 | Xs[2] == 1.0 | Xs[3] == 1.0
+    ? 1.0
+    : Xs[11] == 1.0 | Xs[12] == 1.0 | Xs[15] == 1.0 | Xs[16] == 1.0
+      ? 0.0
+      : Xs[33] == 1.0 ? 1.0 : 0.0
+  ]];
+};
+
+//: [ [. ii[|[. [f][f]]]] | [{[f]}] ]
+next = \GenObj -> {
+  ix, samplesNumber, fn = GenObj;
+  if (ix >= samplesNumber) return [];
+  else {
+    GenObj[0] += 1;
+    Xs, Ys = fn();
+    return [{X:Xs, Y:Ys}];
+  }
+};
+
+{
+// nm0 = "[1784330484017,2,8,1,0,0.08,[[[[0.330108227,-0.238560496],[0.517088272,-0.033506464],[0.802812482,-0.167868037],[-0.105473835,0.795219229],[-0.61850671,-0.701060518],[0.784799749,0.98619243],[-0.070844339,0.616976445],[-0.512374761,0.484824266]],[-0.370976937,-0.167420241,-0.290447724,-0.424740532,-0.087268534,-0.852998416,-0.506152327,0.147134529]],[[[-0.253563823,-0.488761965,-0.972629935,-0.513653392,0.014919113,0.463870046,0.382360862,-0.65497266]],[-0.77469045]]]]";
+
+//  /*
+{
+  sys.println("42 INPUTS, 42*3 HIDDEN, 1 OUTPUT, 3 Options: 0.0, 0.5, 1.0");
+
+  t0 = time.now();
+  nn = binnet.new(42, 1000, 1, 0, 0.008);
+//  file.write("/home/deme/tmp/mm.json", nn.toJs());
+//  nn = binnet.fromJs(nm0);
+  nn.trainIt(iter.new([. [. 0, 1000_000, fn1], next]), 10000, true);
+  t = time.now() - t0;
+
+  // Test
+  sys.println(str.fmt("Time: %v", [. t]));
+  failsV = [0];
+  for (i = 0:100) {
+    Xs, Ys = fn1();
+    ex = math.round(nn.predict(Xs)! * 2.0, 0)/2.0;
+    ac = Ys!;
+    if (ex != ac) failsV! += 1;
+    sys.println([. "Expected:", ex, "Actual:", ac]);
+  }
+  sys.println("Fails:", failsV!);
+}
+
+}

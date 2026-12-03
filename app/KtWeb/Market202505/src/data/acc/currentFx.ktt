@@ -21,3 +21,14 @@ toJs = \o -> return js.wa([
     js.wf2(o[cost], 2),
     js.wf2(o[price], 2)
   ]);;
+
+//: [s|(currentFx)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[id]),
+    js.rs(A[date]),
+    js.rf(A[cost]),
+    js.rf(A[price])
+  ];
+};

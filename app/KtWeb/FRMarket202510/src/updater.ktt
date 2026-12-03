@@ -33,13 +33,11 @@ run = \ -> {
   :arr Cos = cosTb.read();
   :quotes qts = quotesDb.read(Cos);
   :arr CoDates = qts.Dates;
-
   :arr Mds = fns.modelList();
   for (:model md = Mds) {
     mdId = md.id;
     while () {
       // Make table of investor assets
-
       date, Opens, Closes, Removed = getQuotes(mdId, Cos, qts, CoDates);
       if (date == "") break;
 

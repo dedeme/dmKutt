@@ -1,0 +1,158 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current data from BMANIA.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/historicQ";
+
+_
+url0 = "https://www.bolsasymercados.es/bme-exchange/es/Mercados-y-Cotizaciones/Acciones/Mercado-Continuo/Precios/ibex-35-ES0SI0000005";
+
+_url = "https://www.bolsamania.com/indice/IBEX-35";
+
+// Returns JSON object {sv: s, Cs: [s], Ws: [s]}
+_
+//: [[. s[s][s]]|s]
+sawToJs = \svCsWs -> {
+  sv, :arr Cs, :arr Ws = svCsWs;
+  return js.wo({
+    "sv": js.ws(sv),
+    Cs: Cs.toJs(js.ws),
+    Ws: Ws.toJs(js.ws)
+  });
+};
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), sawToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html0 = \ -> {
+   htmlOp, err = hreaders.bym(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.common(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. serverId, [companies], [warnings]]], s]
+//: [|[. [[. s[s][s]]]s]]
+pageInfo0 = \ -> {
+  htmlOp, err = hreaders.bym(url);
+  if (err != "") return [. []/[. s[s][s]]/, err];
+  :str html = htmlOp!;
+
+  sv = "BYM";
+  startV = [html.indexFrom("<tbody>", 0)];
+  if (startV! == -1)
+    return [. []/[. s[s][s]]/, "Page start (1) '<tbody>' not found"];
+  startV! = html.indexFrom("<tbody>", startV! + 7);
+  if (startV! == -1)
+    return [. []/[. s[s][s]]/, "Page start (2) '<tbody ' not found"];
+  start = startV!;
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[. s[s][s]]/, "Page end '</tbody>' not found"];
+
+  Cs = []/s/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("<tr>", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("</tr>", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      Ws.push("End of row '</tr>' not found");
+      break;
+    }
+
+    // CODE
+
+    codeEnd = html.indexFrom('.html"', trStart);
+    if (codeEnd == -1 | codeEnd > trEndV!) {
+      Ws.push("Code end '.' not found");
+      continue;
+    }
+    code = html[codeEnd - 12:codeEnd];
+    Cs.push(code);
+  }
+
+  return [. [[. sv, Cs, Ws]], ""];
+};
+
+/// Returns Result [. [[. serverId, [companies], [warnings]]], s]
+//: [|[. [[. s[s][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.common(url);
+  if (err != "") return [. []/[. s[s][s]]/, err];
+  :str html = htmlOp!;
+
+  sv = "BMANIA";
+  startV = [html.indexFrom("<tbody>", 0)];
+  if (startV! == -1)
+    return [. []/[. s[s][s]]/,"Page start '<tbody>' not found"];
+  start = startV!;
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[. s[s][s]]/,"Page end '</tbody>' not found"];
+
+  Cs = []/s/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom('<tr class="xs-grid">', trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("</tr>", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      Ws.push("End of row '</tr>' not found");
+      break;
+    }
+
+    // CODE
+
+    codeStart = html.indexFrom("/accion/", trStart);
+    if (codeStart == -1 | codeStart > trEndV!) {
+      Ws.push("Code start '/accion/' not found");
+      continue;
+    }
+    codeEnd = html.indexFrom('"', codeStart);
+    if (codeEnd == -1 | codeEnd > trEndV!) {
+      Ws.push("Code end '\"' not found");
+      continue;
+    }
+    code = html[codeStart + 8:codeEnd];
+    Cs.push(code);
+  }
+
+  return [. [[. sv, Cs, Ws]], ""];
+};
+

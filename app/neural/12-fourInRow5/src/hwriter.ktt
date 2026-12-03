@@ -1,0 +1,203 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Writer of html page.
+
+import "data/machine";
+import "data/player";
+import "data/jseason";
+import "cts";
+
+_
+//: [i|s]
+ifmt = \n -> return math.itof(n).toLocale(0);;
+
+_
+header = """
+<!doctype html>
+<html>
+  <head>
+  <title>fourInRow5</title>
+  <meta http-equiv='Content-Type' content='text/html; charset=UTF-8' />
+  <meta http-equiv='Pragma' content='no-cache' />
+  <meta name='lang' content='es' />
+  <meta name='author' content='ºDeme.' />
+  <link rel='icon' type='image/png' href='../favicon.png' />
+  <style>
+    BODY {
+      font-family: sans;font-size: 14px;
+      margin-right: 10px; margin-left: 10px;
+      margin-top: 5px; background-color: #f0f1f2
+    }
+    DIV.head {
+      padding-top:15px;
+      padding-bottom:2px;
+      text-align: center;
+      font-weight:bold;
+      color:#004060;
+    }
+    TABLE.border {
+      border: 1px solid rgb(110,130,150);
+    }
+    TABLE.main {
+      border-collapse : collapse;
+      border : 0px;
+      width : 100%;
+    }
+    TD {
+      white-space:nowrap;
+    }
+    TD.lhead {
+      border: 1px solid rgb(110,130,150);
+      background-color: #c9c9c9;
+      text-align: left;
+    }
+    TD.chead {
+      border: 1px solid rgb(110,130,150);
+      background-color: #c9c9c9;
+      text-align: center;
+    }
+    TD.rhead {
+      border: 1px solid rgb(110,130,150);
+      background-color: #c9c9c9;
+      text-align: right;
+    }
+    TD.lframe {
+      border: 1px solid rgb(110,130,150);
+      background-color: #fafafa;
+      text-align: left;
+    }
+    TD.cframe {
+      border: 1px solid rgb(110,130,150);
+      background-color: #fafafa;
+      text-align: center;
+    }
+    TD.rframe {
+      border: 1px solid rgb(110,130,150);
+      background-color: #fafafa;
+      text-align: right;
+    }
+    .frame {
+      background-color: rgb(250, 250, 250);
+      border: 1px solid rgb(110,130,150);
+      font-family: sans;font-size: 14px;
+      padding: 4px;border-radius: 4px;
+    }
+  </style>
+  </head>
+  <body>
+""";
+
+_
+footer = """
+  </body>
+</html>
+""";
+
+/// Returns initial page.
+//: [|s]
+page0 = \ -> return header +
+  """
+  <table align='center' class='border'>
+    <tr><td>Sin partidas</td></tr>
+  </table>
+  """ +
+  footer
+;;
+
+/// Returns normal page.
+///   jsea: Current joruney session.
+///   Machines: List of current machines.
+///   Players : List of current players.
+/// NOTE: Index of arrays Machines and Players match, that is Players[i] use
+///       the Machines[i].
+//: [(jseason)[(machine)][(player)]|s]
+page = \:jseason jsea, :arr Machines, Players -> {
+  Ords = []/[. iif]/;
+  for (i, :player p = Players)
+    Ords.push([. i, p.points, p.qerrorSum / math.itof(p.qerrorN)]);
+  Ords.sort(\E1, E2 -> return E1[1] == E2[1]
+    ? E1[2] < E2[2]
+    : E1[1] > E2[1]
+  ;);
+
+  return str.replace(
+    header +
+    """
+    <div class='head'>Clasificación</div>
+
+    <table class='main'><tr>
+      <td style='width:60px'><hr></td>
+      <td style='width:5px'>Actual jornada / temporada</td>
+      <td><hr></td>
+    </tr></table>
+    <table align='center' class='frame'><tr><td>
+      {journey-season}
+    </td></tr></table>
+
+    <table class='main'><tr>
+      <td style='width:60px'><hr></td>
+      <td style='width:5px'>Jugadores</td>
+      <td><hr></td>
+    </tr></table>
+    <table align='center'>
+    <tr>
+      <td class='chead'>N.</td>
+      <td class='chead'></td>
+      <td class='lhead'>Maq.</td>
+      <td class='chead'>Fecha</td>
+      <td class='rhead'>Entren.</td>
+      <td class='chead'></td>
+      <td class='rhead'>Pts.</td>
+      <td class='rhead'>Empates</td>
+      <td class='rhead'>Qerror</td>
+    </tr>
+    {rows}
+    </table>
+    """ +
+    footer,
+    "{journey-season}",
+    js.wi(jsea.journey) + " / " + js.wi(jsea.season)
+  )
+  .replace(
+    "{rows}",
+    arr.fromIter(iter.map([! 0, Ords.size()], \i -> {
+      E = Ords[i];
+      ix = E[0];
+      :machine m = Machines[ix];
+      :player p = Players[ix];
+      type = switch(m.type()) {
+        machine.t0: "·";
+        machine.t1: "-";
+        machine.t2: "+";
+        default: "*";
+      };
+      qerror = p.qerrorSum / math.itof(p.qerrorN);
+      Ls = ["<tr>"];
+      Ls.push("  <td class='cframe' {*}>" + js.wi(i + 1) + "</td>");
+      Ls.push("  <td class='cframe' {*}></td>");
+      Ls.push("  <td class='lframe' {*}><tt>" +
+        type + ("0000" + js.wi(p.mid))[-4:] +
+        "</tt></td>"
+      );
+      Ls.push("  <td class='cframe' {*}>" + time.toIso(m.tm()) + "</td>");
+      Ls.push("  <td class='rframe' {*}>" + ifmt(m.trainCounter()) + "</td>");
+      Ls.push("  <td class='cframe' {*}></td>");
+      Ls.push("  <td class='rframe' {*}>" + ifmt(p.points) + "</td>");
+      Ls.push("  <td class='rframe' {*}>" + ifmt(p.draws) + "</td>");
+      Ls.push("  <td class='rframe' {*}>" + math.toLocale(qerror, 9) + "</td>");
+      Ls.push("</tr>");
+      return str.replace(
+        Ls.join("\n"),
+        "{*}",
+        switch(m.type()) {
+          machine.t1: "style='background:#f9d9d9'";
+          machine.t2: "style='background:#d8d9f9'";
+          machine.t3: "style='background:#d9d9d9'";
+          default: "";
+        }
+      );
+    }))
+    .join("\n")
+  );
+};

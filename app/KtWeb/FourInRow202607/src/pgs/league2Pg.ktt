@@ -1,0 +1,36 @@
+// Copyright 27-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Companay history page.
+
+import "libdm/svrp";
+import "data/machineFactory";
+import "data/cplayer";
+import "data/journeyCounter";
+import "league";
+import "db";
+import "fns";
+import "cts";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "season": {
+      season = db.readBestTrainCounter();
+      matches = season *
+        cts.bestPerGroup * (cts.bestPerGroup - 1) *
+        arr.size(machineFactory.types())
+      ;
+      return svrp.mk({
+        season: js.wi(season),
+        matches: js.wi(matches)
+      });
+    }
+    "run": {
+      league.run2();
+      return svrp.mkEmpty();
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

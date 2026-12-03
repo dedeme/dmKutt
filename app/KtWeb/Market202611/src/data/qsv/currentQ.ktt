@@ -1,0 +1,33 @@
+// Copyright 18-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current quote value.
+
+/// 'Current quote value' type
+(currentQ) [. sf];
+
+/// Constructor.
+/// Value <= 0 is not valid.
+///   code : Company server code.
+///   value: Current value.
+//: [. sf]
+new : code, value;
+
+//: [(currentQ)|s]
+toJs = \q -> return js.wa([
+    js.ws(q[code]),
+    js.wf(q[value])
+  ]);;
+
+//: [[(currentQ)]|s]
+aToJs = \:arr Qs -> return Qs.toJs(toJs);;
+
+//: [s|(currentQ)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[code]),
+    js.rf(A[value])
+  ];
+};
+

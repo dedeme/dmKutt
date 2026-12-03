@@ -1,0 +1,23 @@
+// Copyright 07-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Date of investor creation.
+
+import "cts";
+
+_
+//: [ sii | s]
+path = \mchType, nInputs, inv -> return file.cat(
+    cts.dataPath(),
+    [mchType, js.wi(nInputs), "inv" + js.wi(inv), "creation.tb"]
+  );;
+
+/// Reads creation date.
+//: [ sii | s ]
+read = \mchType, nInputs, inv ->
+  return js.rs(file.read(path(mchType, nInputs, inv)));;
+
+/// Writes creation date.
+//: [ siis | ]
+write = \mchType, nInputs, inv, date ->
+  file.write(path(mchType, nInputs, inv), js.ws(date));;

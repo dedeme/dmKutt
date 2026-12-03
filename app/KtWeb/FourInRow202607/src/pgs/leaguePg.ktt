@@ -1,0 +1,56 @@
+// Copyright 27-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Companay history page.
+
+import "libdm/svrp";
+import "data/cplayer";
+import "data/journeyCounter";
+import "league";
+import "db";
+import "fns";
+import "cts";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "standings": {
+      :journeyCounter counter = db.readJourneyCounter();
+      Players = db.readCplayers();
+      return svrp.mk({
+        journey: js.wi(counter.journey),
+        season: js.wi(counter.season),
+        counter: js.wi(db.readMatchCounter()),
+        Players: arr.toJs(Players, cplayer.toJs),
+        keptPlayers: js.wi(
+          cts.machineNumber -cts.machineMixNumber * cts.machineMixNumber * 2
+        )
+      });
+    }
+    "getStop": {
+      return svrp.mk({
+        stop: js.wi(db.readStop() == 0
+            ? 0
+            : fns.isStarted()
+              ? 2
+              : 1
+          )
+      });
+    }
+    "isStopped": {
+      return svrp.mk({
+        stopped: js.wb(!fns.isStarted())
+      });
+    }
+    "stop": {
+      db.writeStop(1);
+      return svrp.mkEmpty();
+    }
+    "run": {
+      league.run();
+      return svrp.mkEmpty();
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

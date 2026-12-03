@@ -80,8 +80,8 @@ refs = \:arr Closes, :arr Params -> {
   :arr Refs = arr.map(Closes[0], \cl -> return cl * stripDown;);
   Sums = arr.copy(Closes[0]);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr OldCloses = idate >= idays ? Closes.get(idate - idays) : ClosesR;
@@ -90,6 +90,7 @@ refs = \:arr Closes, :arr Params -> {
       c = ClosesR.get(ico);
       oldC = OldCloses.get(ico);
       rf = Refs.get(ico);
+
       Sums.set(ico, Sums.get(ico) + c - (idate >= idays ? oldC : 0.0));
       avg = Sums.get(ico) / (idate < idays ? math.itof(idate + 1) : days);
 
@@ -113,7 +114,8 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
+
   return AllRefs;
 };

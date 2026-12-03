@@ -1,0 +1,53 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Management of market neural net.
+
+import "libdm/svrp";
+import "pgs/leaguePg";
+import "pgs/league2Pg";
+import "pgs/gamePg";
+import "cts";
+import "db";
+import "tests";
+
+{
+  help = """
+    Use FourInRow [help | version | init | test | update | key rq]
+    where
+      help     : Shows this message.
+      version  : Shows program version.
+      init     : Initializes program. Should be called only once.
+      test     : Runs tests.
+      key rq   : Requests 'rq' with 'key'. (Sent by browser)
+    """;
+
+  :arr Args = sys.args();
+
+  if (Args.size() == 1) {
+    switch (Args[0]) {
+      "version": sys.println(cts.version);
+      "init": db.init();
+      "test": tests.run();
+      default: sys.println(help);
+    }
+    return;
+  }
+
+  if (Args.size() != 2) {
+    sys.println(help);
+    return;
+  }
+
+  key = Args[0];
+  svrp.init(key);
+
+  :dic Rq = js.ro(Args[1]);
+  source = js.rs(Rq\source);
+  sys.print(switch(source) {
+    "LeaguePg": leaguePg.process(Rq);
+    "League2Pg": league2Pg.process(Rq);
+    "GamePg": gamePg.process(Rq);
+    default: throw([]/s/, "Value of source (" + source + ") is not valid");
+  });
+}

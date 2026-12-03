@@ -1,0 +1,45 @@
+// Copyright 08-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+
+
+{
+{
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  nn = binnet.new(2, 4, 1, 0, 0.8);
+
+  sys.println("Start: ");
+  sys.println(nn.toStr() + "\n");
+  sys.test(nn.toJs(), nn.toJs().fromJs().toJs());
+
+  sys.println("------------------------------------------\n");
+  t0 = time.now();
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+  sys.println("\n------------------------------------------");
+
+  sys.println("End: ");
+  sys.println(nn.toStr() + "\n");
+  sys.test(nn.clone().toJs()[15:], nn.toJs().fromJs().toJs()[15:]);
+  sys.test(nn.clone().toJs()[:15] == nn.toJs().fromJs().toJs()[:15], false);
+
+  // Test
+  sys.println("------------------------------------------");
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+}

@@ -6,7 +6,7 @@
   sys.println(sys.pid());
   sys.println(sys.user());
 
-  sys.printError("Error\n");
+  sys.printError("Error");
   a = "";
   sys.used(a);
 }

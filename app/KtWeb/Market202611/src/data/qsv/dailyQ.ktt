@@ -1,0 +1,54 @@
+// Copyright 18-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Daily quote.
+
+/// 'Daily quote" type.
+(dailyQ) [. sfffff];
+
+/// Constructor.
+/// Values <= 0 are not valid ones.
+///   code : Company server code.
+///   open : Open value.
+///   close: Close value.
+///   max  : Maximum value.
+///   min  : Minimum value.
+///   vol  : Volume value.
+//: [. sfffff]
+new : code, open, close, max, min, vol;
+
+//: [(dailyQ)|s]
+toJs = \q -> return js.wa([
+    js.ws(q[code]),
+    js.wf(q[open]),
+    js.wf(q[close]),
+    js.wf(q[max]),
+    js.wf(q[min]),
+    js.wf(q[vol])
+  ]);;
+
+//: [[(dailyQ)]|s]
+aToJs = \:arr Qs -> return Qs.toJs(toJs);;
+
+/// Returns JSON object {"Qs": QsJs, "Ws": WsJs}
+//: [[. [(dailyQ)][s]]|s]
+awToJs = \:arr QWs -> {
+  Qs, :arr Ws = QWs;
+  return js.wo({
+      "Qs": aToJs(Qs),
+      "Ws": Ws.toJs(js.ws)
+    });
+};
+
+//: [s|(dailyQ)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[code]),
+    js.rf(A[open]),
+    js.rf(A[close]),
+    js.rf(A[max]),
+    js.rf(A[min]),
+    js.rf(A[vol])
+  ];
+};

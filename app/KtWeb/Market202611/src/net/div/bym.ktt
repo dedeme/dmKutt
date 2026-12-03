@@ -1,0 +1,116 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current data from BMANIA.
+
+import "test2/rp";
+import "../hreaders";
+import "data/div";
+
+_
+url = "https://www.bolsasymercados.es/es/bme-exchange/mercados-y-cotizaciones/acciones/operaciones-financieras/dividendos.html";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), div.awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.common(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [dividends], [warnings]]], s]
+//: [|[. [[. [(div)][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.common(url);
+  if (err != "") return [. []/[. [(div)][s]]/, err];
+  :str html = htmlOp!;
+
+  ixV = [0];
+  ix2V = [0];
+  Divs = []/(div)/;
+  Ws = []/s/;
+
+  ixV! = html.index("<tbody>");
+  if (ixV! == -1) return [. []/[. [(div)][s]]/, "'<tbody>' not found"];
+  end = html.indexFrom("</tbody>", ixV!);
+  if (end == -1) return [. []/[. [(div)][s]]/, "'</tbody>' not found"];
+
+  ixPreV = [ixV!];
+  while () {
+    ixV! = html.indexFrom("<tr>", ixPreV!);
+    if (ixV! == -1 | ixV! > end) break;
+    ixPreV! = ixV! + 4;
+
+    ixV! = html.indexFrom("<td>", ixV!);
+    if (ixV! == -1) { Ws.push("Start field 'discount' not found (1)"); continue; }
+    ixV! = html.indexFrom(">", ixV!);
+    if (ixV! == -1) { Ws.push("Start field 'discount' not found (2)"); continue; }
+    ix2V! = html.indexFrom("<", ixV!);
+    if (ix2V! == -1) { Ws.push("End field 'discount' not found"); continue; }
+    discountOp = time.fromIso(html[ixV!+1:ix2V!], "/");
+    if (!discountOp) { Ws.push("Bad 'discount' date '" + html[ixV!+1:ix2V!] + "'"); continue; }
+
+    ixV! = html.indexFrom("<td>", ix2V!);
+    if (ixV! == -1) { Ws.push("Start field 'buy' not found (1)"); continue; }
+    ixV! = html.indexFrom(">", ixV!);
+    if (ixV! == -1) { Ws.push("Start field 'buy' not found (2)"); continue; }
+    ix2V! = html.indexFrom("<", ixV!);
+    if (ix2V! == -1) { Ws.push("End field 'buy' not found"); continue; }
+    buyOp = time.fromIso(html[ixV!+1:ix2V!], "/");
+    if (!buyOp) { Ws.push("Bad 'buy' date '" + html[ixV!+1:ix2V!] + "'"); continue; }
+
+    ixV! = html.indexFrom("<td>", ix2V!);
+    if (ixV! == -1) { Ws.push("Start field 'co' not found (1)"); continue; }
+    ixV! = html.indexFrom("<td>", ixV! + 4);
+    if (ixV! == -1) { Ws.push("Start field 'co' not found (2)"); continue; }
+    ixV! = html.indexFrom("<td>", ixV! + 4);
+    if (ixV! == -1) { Ws.push("Start field 'co' not found (3)"); continue; }
+    ixV! = html.indexFrom(">", ixV!);
+    if (ixV! == -1) { Ws.push("Start field 'co' not found (4)"); continue; }
+    ix2V! = html.indexFrom("<", ixV!);
+    if (ix2V! == -1) { Ws.push("End field 'co' not found"); continue; }
+    co = html[ixV!+1:ix2V!];
+
+    ixV! = html.indexFrom("<td>", ix2V!);
+    if (ixV! == -1) { Ws.push("Start field 'income' not found (1)"); continue; }
+    ixV! = html.indexFrom("<td>", ixV! + 4);
+    if (ixV! == -1) { Ws.push("Start field 'income' not found (2)"); continue; }
+    ixV! = html.indexFrom("<td>", ixV! + 4);
+    if (ixV! == -1) { Ws.push("Start field 'income' not found (3)"); continue; }
+    ixV! = html.indexFrom(">", ixV!);
+    if (ixV! == -1) { Ws.push("Start field 'income' not found (2)"); continue; }
+    ix2V! = html.indexFrom("<", ixV!);
+    if (ix2V! == -1) { Ws.push("End field 'income' not found"); continue; }
+    incomeOp = math.fromIso(html[ixV!+1:ix2V!]);
+    if (!incomeOp) { Ws.push("Bad 'buy' date '" + html[ixV!+1:ix2V!] + "'"); continue; }
+
+    Divs.push(div.new(
+      co, time.toStr(discountOp!), time.toStr(buyOp!), incomeOp!, 0, false
+    ));
+  }
+
+  return [. [[. Divs, Ws]], ""];
+};
+

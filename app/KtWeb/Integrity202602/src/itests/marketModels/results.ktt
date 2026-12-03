@@ -1,0 +1,117 @@
+// Copyright 16-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+
+_
+//: [|[s]]
+dirs = \ -> return [
+    "/home/deme/.dmKuttApp/KutPost/MarketModels/results",
+    "/home/deme/.dmKutApp/KutPost/MarketModelsK/results",
+    "/home/deme/.dmNkutApp/KutPost/MarketModelsN/results",
+    "/home/deme/.dmJavaApp/KutPost/MarketModelsJ/results"
+  ];;
+
+_
+//: [|[s]]
+types = \ -> return ["accs", "prices", "refs"];;
+
+_
+//: [|[s]]
+periods = \ -> return ["daily", "weekly", "monthly"];;
+
+_
+//: [sss|s]
+mkFailVs = \path1, path2, msg -> return path1 + " vs\n" + path2 + ":\n" + msg;;
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+
+  :arr Dirs = dirs();
+  ndirs = Dirs.size();
+  for (i = 0 : ndirs - 1) {
+    :file dir1 = Dirs[i];
+    for (j = i + 1 : ndirs) {
+      :file dir2 = Dirs[j];
+
+      :arr Mds1 = file.dir(dir1);
+      Mds1.filterIn(\m -> return file.isDirectory(dir1.cat([m])););
+      Mds1.sort(\m1, m2 -> return m1 < m2;);
+      :arr Mds2 = file.dir(dir2);
+      Mds2.filterIn(\m -> return file.isDirectory(dir2.cat([m])););
+      Mds2.sort(\m1, m2 -> return m1 < m2;);
+      if (Mds1.size() != Mds2.size())
+        return [fail.new2(
+          mkFailVs(dir1, dir2, "Models number does not match"),
+          sys.toStr(Mds1) + "\n----------\n" + sys.toStr(Mds2)
+        )];
+      if (Mds1 != Mds2)
+        return [fail.new2(
+          mkFailVs(dir1, dir2, "Models do not match"),
+          sys.toStr(Mds1) + "\n----------\n" + sys.toStr(Mds2)
+        )];
+
+      for (md = Mds1) {
+        for (p = periods()) {
+          :file ppath1 = dir1.cat([md, p]);
+          if (!ppath1.exists()) return [fail.new(ppath1 + " not found")];
+          :file ppath2 = dir2.cat([md, p]);
+          if (!ppath2.exists()) return [fail.new(ppath2 + " not found")];
+
+          for (t = types()) {
+            :file tpath1 = ppath1.cat([t]);
+            if (!tpath1.exists()) return [fail.new(tpath1 + " not found")];
+            :file tpath2 = ppath2.cat([t]);
+            if (!tpath2.exists()) return [fail.new(tpath2 + " not found")];
+
+            :arr Dates1 = file.dir(tpath1);
+            Dates1.sort(\d1, d2 -> return d1 < d2;);
+            :arr Dates2 = file.dir(tpath2);
+            Dates2.sort(\d1, d2 -> return d1 < d2;);
+            if (Dates1.size() != Dates2.size())
+              return [fail.new2(
+                mkFailVs(tpath1, tpath2, "Dates number does not match"),
+                sys.toStr(Dates1) + "\n----------\n" + sys.toStr(Dates2)
+              )];
+            if (Dates1 != Dates2)
+              return [fail.new2(
+                mkFailVs(tpath1, tpath2, "Dates do not match"),
+                sys.toStr(Dates1) + "\n----------\n" + sys.toStr(Dates2)
+              )];
+
+            for (dt = Dates1) {
+              :file path1 = tpath1.cat([dt]);
+              :file path2 = tpath2.cat([dt]);
+
+              Vs1 = arr.fromJs(path1.read(), js.ri);
+              Vs2 = arr.fromJs(path2.read(), js.ri);
+              if (Vs1.size() != Vs2.size())
+                Fails.push(fail.new2(
+                  mkFailVs(path1, path2, "Values number does not match"),
+                  sys.toStr(Vs1) + "\n----------\n" + sys.toStr(Vs1)
+              ));
+
+              Errs = []/i/;
+              for (i = 0:Vs1.size()) if (Vs1[i] != Vs2[i]) Errs.push(i);
+              if (i > 10) {
+                Fails.push(fail.new2(
+                  mkFailVs(path1, path2, "Multiple values do not match"),
+                  arr.join(
+                    Errs.map(\n -> return str.fmt(
+                      "Value %v (%v) of %v\n----------\nValue %v (%v) of %v",
+                      [. n, Vs1[n], Vs1, n, Vs2[n], Vs2]
+                    );), "\n"
+                  )
+                ));
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return Fails;
+};

@@ -4,11 +4,11 @@
 /// Constants.
 
 /// Application name.
-appName = "MarketModelsT";
+appName = "MarketModels";
 /// Application version.
 version = "202504";
 /// Data version.
-dataVersion = "202504";
+dataVersion = "202605";
 /// Data file.
 
 //: [|s]
@@ -28,7 +28,7 @@ quotesPath = "/dm/KtWeb/dmcgi/Market/quotes";
 simulationSteps = 20;
 /// Minimum sales to compute results.
 /// i
-minSales = 40;
+minSales = 5;
 
 // -----------------------------------------------------------------------------
 
@@ -49,4 +49,4 @@ types = \-> return ["prices", "accs", "refs"];;
 stats = \-> return ["price", "average", "crrAverage", "deviation"];;
 /// Investor model base.
 /// s
-modelBase = "QFIJO"; //"SSBB0";
+modelBase = "APRX";

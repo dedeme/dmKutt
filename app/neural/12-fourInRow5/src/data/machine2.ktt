@@ -1,0 +1,141 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine to play fourInRow.
+///
+/// A machine 2 contains a machine type 'binnet2.new(42, 126, 1, 0)'.
+/// Machine 2 binnet2 imputs are board positions (board.Mch)
+/// Machine 2 binnet2 output is a value:
+///   0.0 black discs win.
+///   1.0 white discs win.
+///   0.5 result is draw.
+///
+/// When training, binnet2 learning is corrected toward '0.5' for faraway moves.
+
+import "libnn/binnet2";
+import "board";
+
+(machine2) [. ii(binnet2) ];
+
+// Maximum learning
+_
+maxLrn = 0.8;
+// Minimum learning
+_
+minLrn = 0.02;
+// Max-Min
+_
+difLrn = 0.78;
+
+/// Constructor
+///   tm          : Time of creation.
+///   trainCounter: Count of trains made.
+///   bmch        : Type: binnet2.new(42, 126, 1, 0). Values: 0.0, 0.5, 1.0).
+//: (machine2)
+new0 : tm, trainCounter, bmch;
+
+/// Randomly constructor.
+//: [ | (machine2) ]
+new = \ -> return [. time.now(), 0, binnet2.new(42, 126, 1, 0)];;
+
+/// Serializes 'm'.
+//: [ (machine2) | s ]
+toJs = \m -> return js.wa([
+    js.wi(m[tm]),
+    js.wi(m[trainCounter]),
+    binnet2.toJs(m[bmch])
+  ]);;
+
+/// Restores JSONized 'machine'.
+//: [ s | (machine2) ]
+fromJs = \j -> {
+  A = js.ra(j);
+
+  return [.
+    js.ri(A[tm]),
+    js.ri(A[trainCounter]),
+    binnet2.fromJs(A[bmch])
+  ];
+};
+
+/// Returns a movement [0-6]
+//: [ (machine2)(board) | i ]
+move = \m, :board b -> {
+  bm = m[bmch];
+  isWhite = b.isWhite;
+  rs = [-1.0];
+  ix = [-1];
+  for (i = 0:7) if (b.canMove(i)) {
+    b2 = b.move(i);
+    if (board.isWinner(b2, i)) {
+      ix! = i;
+      break;
+    }
+    eval = binnet2.predict(bm, b2.Mch)!;
+    ev = isWhite ? eval : 1.0 - eval;
+    if (ev > rs!) {
+      rs! = ev;
+      ix! = i;
+    }
+  }
+  return ix!;
+};
+
+_
+//: [ii | f]
+calculatePonderation = \total, current ->
+  return math.pow(
+      math.e(),
+      (math.itof(current + 1) / math.itof(total + 1) - 1.0) * 4.0
+    );;
+
+_
+//: [f | f]
+calculateLearning = \pond -> return pond * difLrn + minLrn;;
+
+/// Trains with a game.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine2)[i]f | ]
+train = \m, Mvs, eval -> {
+  mvsSize = arr.size(Mvs);
+  bm = m[bmch];
+  bV = [ board.new() ];
+  for (i, mv = Mvs) {
+    :board b = board.move(bV!,mv);
+    pond = calculatePonderation(mvsSize, i);
+    lrn = calculateLearning(pond);
+    binnet2.trainExample(bm, lrn, b.Mch, [eval]);
+    bV! = b;
+  }
+  m[trainCounter] += mvsSize;
+};
+
+/// Trains with a game and returns the average of quadratic errors.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine2)[i]f | f]
+train2 = \m, :arr Mvs, eval -> {
+  mvsSize = arr.size(Mvs);
+  bm = m[bmch];
+  bV = [ board.new() ];
+  sum = [0.0];
+  for (i, mv = Mvs) {
+    :board b = board.move(bV!,mv);
+    pond = calculatePonderation(mvsSize, i);
+    lrn = calculateLearning(pond);
+    sum! += binnet2.trainExample(bm, lrn, b.Mch, [eval]);
+    bV! = b;
+  }
+  m[trainCounter] += mvsSize;
+  return sum! / math.itof(mvsSize);
+};
+

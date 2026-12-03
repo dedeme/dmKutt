@@ -1,0 +1,150 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine to play fourInRow.
+///
+/// A machine contains optionals machines type 1, 2 and 3.
+
+import "libnn/binnet";
+import "libnn/binnet2";
+import "machine0";
+import "machine1";
+import "machine2";
+import "machine3";
+import "board";
+
+// Machine fields - type.
+t0, t1, t2, t3 =;
+
+(machine) [. [(machine0)][(machine1)][(machine2)][(machine3)] ];
+
+/// Create a machine type machine0 (t0).
+//: [ | (machine) ]
+new0 = \ ->
+  return [. [machine0.new()], []/(machine1)/, []/(machine2)/, []/(machine3)/];;
+
+/// Create a randomnly machine type machine1 (t1).
+//: [ | (machine) ]
+new1 = \ ->
+  return [. []/(machine0)/, [machine1.new()], []/(machine2)/, []/(machine3)/];;
+
+/// Create a randomnly machine type machine2 (t2).
+//: [ | (machine) ]
+new2 = \ ->
+  return [. []/(machine0)/, []/(machine1)/, [machine2.new()], []/(machine3)/];;
+
+/// Create a randomnly machine type machine3 (t3).
+//: [ | (machine) ]
+new3 = \ ->
+  return [. []/(machine0)/, []/(machine1)/, []/(machine2)/, [machine3.new()]];;
+
+/// Returns the machine type (t1, t2 or t3).
+//: [(machine)|i]
+type = \m -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? t3
+        : t2
+      : t1
+    : t0
+  ;;
+
+/// Returns creation time.
+//: [(machine)|i]
+tm = \m -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? m[t3]![machine3.tm]
+        : m[t2]![machine2.tm]
+      : m[t1]![machine1.tm]
+    : m[t0]![machine0.tm]
+  ;;
+
+/// Returns trainCounter.
+//: [(machine)|i]
+trainCounter = \m -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? m[t3]![machine3.trainCounter]
+        : m[t2]![machine2.trainCounter]
+      : m[t1]![machine1.trainCounter]
+    : m[t0]![machine0.trainCounter]
+  ;;
+
+/// Serializes 'm'.
+//: [ (machine) | s ]
+toJs = \m -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? js.wa(["3", machine3.toJs(m[t3]!)])
+        : js.wa(["2", machine2.toJs(m[t2]!)])
+      : js.wa(["1", machine1.toJs(m[t1]!)])
+    : js.wa(["0", machine0.toJs(m[t0]!)])
+  ;;
+
+/// Restores JSONized 'machine'.
+//: [ s | (machine) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return switch (A[0]) {
+    "0": [. [machine0.fromJs(A[1])], []/(machine1)/,
+            []/(machine2)/, []/(machine3)/];
+    "1": [. []/(machine0)/, [machine1.fromJs(A[1])],
+            []/(machine2)/, []/(machine3)/];
+    "2": [. []/(machine0)/, []/(machine1)/,
+            [machine2.fromJs(A[1])], []/(machine3)/];
+    "3": [. []/(machine0)/, []/(machine1)/,
+            []/(machine2)/, [machine3.fromJs(A[1])]];
+    default: throw ([]/(machine)/, "Machine type " + A[0] + " not found");
+  };
+};
+
+/// Returns a movement [0-6]
+//: [ (machine)(board) | i ]
+move = \m, :board b -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? machine3.move(m[t3]!, b)
+        : machine2.move(m[t2]!, b)
+      : machine1.move(m[t1]!, b)
+    : machine0.move(m[t0]!, b)
+  ;;
+
+
+/// Trains with a game.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine)[i]f | ]
+train = \m, Mvs, eval ->
+    if (!m[t0]) {
+      if (!m[t1]) {
+        if(!m[t2]) machine3.train(m[t3]!, Mvs, eval);
+        else machine2.train(m[t2]!, Mvs, eval);
+      } else {
+        machine1.train(m[t1]!, Mvs, eval);
+      }
+    } else {
+      machine0.train(m[t0]!, Mvs);
+    }
+  ;
+
+/// Trains with a game and returns the average of quadratic errors.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine)[i]f | f]
+train2 = \m, :arr Mvs, eval -> return !m[t0]
+    ? !m[t1]
+      ? !m[t2]
+        ? machine3.train2(m[t3]!, Mvs, eval)
+        : machine2.train2(m[t2]!, Mvs, eval)
+      : machine1.train2(m[t1]!, Mvs, eval)
+    : machine0.train2(m[t0]!, Mvs)
+  ;;

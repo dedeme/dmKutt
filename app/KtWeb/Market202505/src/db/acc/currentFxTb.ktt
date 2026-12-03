@@ -15,9 +15,13 @@ init = \ -> {
   write([]/(currentFx)/);
 };
 
-/// Reads table.
+/// Reads table in JSON format.
 //: [|s]
 readJs = \ -> return file.read(fpath());;
+
+/// Reads table.
+//: [|[(currentFx)]]
+read = \ -> return arr.fromJs(file.read(fpath()), currentFx.fromJs);;
 
 /// Writes table.
 //: [[(currentFx)]|]

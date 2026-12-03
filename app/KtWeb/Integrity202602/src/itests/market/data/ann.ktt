@@ -1,0 +1,274 @@
+// Copyright 23-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Annotation data.
+
+import "Market/cts" : marketCts;
+import "Market/data/broker";
+import "libmkt/cts" : mcts;
+import "cts";
+import "opr";
+import "settlement";
+import "ldg";
+import "pf";
+import "pfFx";
+
+/// Annotation type
+(ann) [. is(opr)];
+
+/// Constructor
+///   id  : Identifier. Must be set to -1. Its value will be reset when
+///         the annotation is added to its <annsTb>.
+///   date: Annotation date.
+///   op  : Operation annotated.
+//: [. is(opr)]
+new : id, date, op;
+
+//: [s|(ann)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[id]),
+    js.rs(A[date]),
+    opr.fromJs(js.wa(A[op:]))
+  ];
+};
+
+/// Makes a settlement from 'As'.
+///   isAll: 'true' if annotations are of all the years.
+///   As   : Annotations to process.
+//: [b[(ann)]|(settlement)]
+mkSettlement = \isAll, :arr As -> {
+  As.sort(\A1, A2 -> {
+    if (A1[date] == A2[date]) {
+      if (opr.type(A1[op]) == opr.buT) return true;
+      else if (opr.type(A2[op]) == opr.buT) return false;
+      return A1[id] < A2[id];
+    }
+    return A1[date] < A2[date];
+  });
+  :ldg l = ldg.new(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
+  // isAll CORRECTION of old brokers fees.
+  if (isAll) {
+    l.stocks = -0.06;
+    l.equity = 0.06;
+  }
+
+  Pf = {}/[. if]/;
+  PfFx = {}/i/;
+  Errs = []/s/;
+  for (A = As) {
+    if (isAll & A[date][-4:] == "0101") {
+      l.equity += l.sales + l.margin + l.fees + l.profits + l.fxprofits +
+        l.differences;
+      l.sales = 0.0;
+      l.margin = 0.0;
+      l.fees = 0.0;
+      l.profits = 0.0;
+      l.fxprofits = 0.0;
+      l.differences = 0.0;
+      continue;
+    }
+
+    :opr o = A[op];
+    switch (o.type()) {
+      opr.seT: {
+        nk = o.nick();
+        ss = o.stocks();
+        pr = o.price();
+        if (ss <= 0)
+          Errs.push(str.fmt(
+            "%v%v: Selling %v (<= 0) stocks", [. A[date], o.toStr(), ss]
+          ));
+        else if (pr < 0.0)
+          Errs.push(str.fmt(
+            "%v%v: Selling price %v (< 0)", [. A[date], o.toStr(), pr]
+          ));
+        else {
+          ssf = math.itof(ss);
+
+          // update portfolio
+          oldPrErr = pf.remove(Pf, nk, ss);
+
+          oldPr = oldPrErr[0];
+          err = oldPrErr[1];
+          if (err != "") Errs.push(A[date] + o.toStr() + ": " + err);
+          oldV = math.round(ssf * oldPr, 2);
+          v = math.round(ssf * pr, 2);
+          incomes = pr == -0.01 ? 0.0 : math.round(broker.sell(ss, pr), 2);
+
+          // update ledger
+          l.stocks -= oldV;
+          l.cash += incomes;
+          l.fees += v - incomes;
+          l.sales += oldV - v;
+        }
+      }
+      opr.buT: {
+        nk = o.nick();
+        ss = o.stocks();
+        pr = o.price();
+        if (ss <= 0)
+          Errs.push(str.fmt(
+            "%v%v:Bbuying %v (<= 0) stocks", [. A[date], o.toStr(), ss]
+          ));
+        else if (pr < 0.0)
+          Errs.push(str.fmt(
+            "%v%v: Buying price %v (< 0)", [. A[date], o.toStr(), pr]
+          ));
+        else {
+          // update portfolio
+          pf.add(Pf, nk, ss, pr);
+
+          v = math.round(math.itof(ss) * pr, 2);
+          cost = pr == -0.01 ? 0.0 : math.round(broker.buy(ss, pr), 2);
+
+          // update ledger
+          l.stocks += v;
+          l.cash -= cost;
+          l.fees += cost - v;
+        }
+      }
+      opr.stT: {
+        nk = o.nick();
+        ss = o.stocks();
+        pr = o.price();
+        v = math.round(math.itof(ss) * pr, 2);
+
+        // update portfolio
+        pf.add(Pf, nk, ss, pr);
+
+        // update ledger
+        l.stocks += v;
+        l.equity -= v;
+      }
+      opr.ofxT: {
+        id = o.id();
+        nm = o.nominal();
+        nmf = math.itof(nm);
+        pr = o.price();
+        fees = nmf * marketCts.fixedFeeds;
+
+        // update portfolio
+        pfFx.add(PfFx, id, nm);
+
+
+        // update ledger
+        l.cash -= pr;
+        l.fixed += nmf;
+        l.fees += fees;
+        l.margin += pr - fees - nmf;
+      }
+      opr.osfxT: {
+        id = o.id();
+        nm = o.nominal();
+        nmf = math.itof(nm);
+        pr = o.price();
+        fees = nmf * marketCts.fixedSFeeds;
+
+        // update portfolio
+        pfFx.add(PfFx, id, nm);
+
+
+        // update ledger
+        l.cash -= pr;
+        l.fixed += nmf;
+        l.fees += fees;
+        l.margin += pr - fees - nmf;
+      }
+      opr.cfxT: {
+        id = o.id();
+        nm = o.nominal();
+        nmf = math.itof(nm);
+        pr = o.price();
+        if (nm <= 0)
+          Errs.push(str.fmt(
+            "%v%v: Closing fixed income with negative nominal (%v)",
+            [. A[date], o.toStr(), nm]
+          ));
+        else if (pr < 0.0)
+          Errs.push(str.fmt(
+            "%v%v: Closing fixed income with negative price (%v)",
+            [. A[date], o.toStr(), pr]
+          ));
+        else {
+          // update portfolio
+          err = pfFx.remove(PfFx, id, nm);
+          if (err != "") Errs.push(A[date] + o.toStr() + ": " + err);
+
+          // update ledger
+          l.fixed -= nmf;
+          l.cash += pr;
+          l.fees += nmf - pr;
+        }
+      }
+      opr.stfxT: {
+        nk = o.nick();
+        nm = o.nominal();
+        nmf = math.itof(nm);
+
+        // update portfolio
+        pfFx.add(PfFx, nk, nm);
+
+        // update ledger
+        l.fixed += nmf;
+        l.equity -= nmf;
+      }
+      opr.inT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash += v;
+        l.equity -= v;
+      }
+      opr.wiT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash -= v;
+        l.equity += v;
+      }
+      opr.prT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash += v;
+        l.profits -= v;
+      }
+      opr.prfxT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash += v;
+        l.fxprofits -= v;
+      }
+      opr.feT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash -= v;
+        l.fees += v;
+      }
+      opr.pdT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash += v;
+        l.differences -= v;
+      }
+      opr.ndT: {
+        v = o.amount();
+
+        // update ledger
+        l.cash -= v;
+        l.differences += v;
+      }
+      default: Errs.push(str.fmt(
+        "Wrong annotation type in %v%v", [. A[date], o.toStr()]
+      ));
+    }
+  }
+
+  return settlement.new(l, Pf, PfFx, Errs);
+};

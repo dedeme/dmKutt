@@ -41,7 +41,6 @@ getOpenCloses = \nick -> {
     Cl = ClOp!;
     isHistoric = Cl[0];
     cl = Cl[1];
-
     if (!isHistoric) {
       :arr Dates = qts.Dates;
       Dates.shift();
@@ -68,7 +67,7 @@ isSelected = \nick -> {
   return false;
 };
 
-/// Returns references of a company (one for each close).
+/// Returns real references of a company (one for each close).
 ///   nick    : Company nick.
 ///   mdId    : Model identifier.
 ///   Params  : Model parameters.
@@ -87,7 +86,7 @@ getReferences = \nick, mdId, Params, :quotes qts, isUpdate -> {
 
   if (isSelected(nick)) {
     Rrefs = initRefsTb.read();
-    date, rref = initRef.getRRef(Rrefs, nick, md.id, Pars);
+    date, rref, Data = initRef.getRRef(Rrefs, nick, md.id, Pars);
     dateIxV = [-1];
     if (date != "") {
       for (i, d = qts.Dates) if (d >= date) {
@@ -97,11 +96,11 @@ getReferences = \nick, mdId, Params, :quotes qts, isUpdate -> {
     }
 
     Closes = arr.map(qts.Closes, \Cs -> return Cs[0];);
-    Refs, newDateIx, newRref =
-      model.realRefs(md, dateIxV!, rref, Closes, Pars);
+    Refs, newDateIx, newRref, NewData =
+      model.realRefs(md, dateIxV!, rref, Data, Closes, Pars);
     if (isUpdate) {
       initRef.setRRef(
-        Rrefs, nick, md.id, Pars, qts.Dates[newDateIx], newRref
+        Rrefs, nick, md.id, Pars, qts.Dates[newDateIx], newRref, NewData
       );
       initRefsTb.write(Rrefs);
     }

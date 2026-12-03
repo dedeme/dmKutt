@@ -1,0 +1,45 @@
+// Copyright 15-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to retrieve data of a page.
+/// Functions of this module should be called after call 'gacko.go'
+
+import "curl";
+import "gecko";
+
+/// Returns the html source of page.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [|[. [s]s]]
+source = \ -> {
+  return curl.get(file.cat(gecko.idPathOp!, ["source"]));
+};
+
+// Helper of 'element' and "subelement"
+_
+//: [ss|[. [s]s]]
+elementHelper = \url, rq -> {
+  r0Op, err0 = curl.post(url, rq);
+  if (err0 != "") return [. []/s/, err0];
+  rOp, err = gecko.rp2rs(r0Op!);
+  if (err != "") return [. []/s/, err];
+  :dic R = js.ro(rOp!);
+  idOp = R.get("element-6066-11e4-a52e-4f735466cecf");
+  if (!idOp) return [. []/s/, "Request " + rq + ": Element not found"];
+  return [. [js.rs(idOp!)], ""];
+};
+
+/// Returns page element identifier.
+///   rq    : JSON object type: {"using": "<strategy>", "value": "<selector>"}
+///           Examples:
+///           Strategy            Example value
+///           -----------------   --------------------
+///           css selector        "button.submit"
+///           xpath               "//button[@id='ok']"
+///           tag name            "button"
+///           link text           "Click me"
+///           partial link text   "Click me"
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [s|[. [s]s]]
+element = \rq ->
+  return elementHelper(file.cat(gecko.idPathOp!, ["element"]), rq);;
+

@@ -9,6 +9,7 @@ import "acc/profitsPg";
 import "acc/companiesPg";
 import "acc/tradingPg";
 import "acc/fixedPg";
+import "acc/divPg";
 import "acc/ibexPg";
 import "acc/speedometersPg";
 import "acc/executionPg";
@@ -23,6 +24,7 @@ process = \Rq -> {
     "CompaniesPg": companiesPg.process(Rq);
     "TradingPg": tradingPg.process(Rq);
     "FixedPg": fixedPg.process(Rq);
+    "DivPg": divPg.process(Rq);
     "IbexPg": ibexPg.process(Rq);
     "SpeedometersPg": speedometersPg.process(Rq);
     "ExecutionPg": executionPg.process(Rq);

@@ -1,0 +1,144 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Tests simple test page.
+
+import "libgecko/gecko";
+import "libgecko/data";
+import "test2/rp";
+import "../gkmain";
+
+_
+url = "http://127.0.0.1:8008/GeckoCheck/test/simple.html";
+
+/// Executes tests and prints in strdout a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "Page data"} -> if 'get' is 'page' or 'result'.
+///   rq: b64 JSON object with at least the next fields:
+///         'source' of type 's' -> Indicates group and page to text.
+///                                 For example: "testSimple".
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page", "result": pageInfo();
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+
+//  Generate the page information.
+//   RETURN: Response made for module 'rp'.
+//: [|s]
+pageInfo = \ -> {
+  err1 = gkmain.open();
+  if (err1 != "") return rp.error(err1);
+  gecko.go(url);
+
+  htmlOp, err2 = data.source();
+  if (err2 != "") return rp.error(err2);
+  html = htmlOp!;
+
+  id1Op, err3 = data.element('{"using": "tag name", "value": "p"}');
+  if (err3 != "") return rp.error(err3);
+  id1 = id1Op!;
+  id2Op, err4 = data.element(
+    '{"using": "xpath", "value": "//div[@id=\'host\']"}'
+  );
+  if (err4 != "") return rp.error(err4);
+  id2 = id2Op!;
+
+  :arr Ids1, err5 = data.elements('{"using": "tag name", "value": "p"}');
+  if (err5 != "") return rp.error(err5);
+
+  divIdOp, err7 = data.element('{"using": "tag name", "value": "div"}');
+  if (err7 != "") return rp.error(err7);
+  divId = divIdOp!;
+
+  subIdOp, err8 = data.subelement(
+    divId, '{"using": "tag name", "value": "b"}'
+  );
+  if (err8 != "") return rp.error(err8);
+  subId = subIdOp!;
+
+  :arr SubIds, err9 = data.subelements(
+    divId, '{"using": "tag name", "value": "b"}'
+  );
+  if (err9 != "") return rp.error(err9);
+
+  shIdOp, err6 = data.shadow(id2);
+  if (err6 != "") return rp.error(err6);
+  shId = shIdOp!;
+
+  shElIdOp, err10 = data.shadowElement(
+    shId, '{"using": "css selector", "value": "i"}'
+  );
+  if (err10 != "") return rp.error(err10);
+  shElId = shElIdOp!;
+
+  :arr ShElIds, err11 = data.shadowElements(
+    shId, '{"using": "css selector", "value": "i"}'
+  );
+  if (err11 != "") return rp.error(err11);
+
+  txOp, err12 = data.visual(Ids1[0], "text");
+  if (err12 != "") return rp.error(err12);
+  tx = txOp!;
+  nmOp, err13 = data.visual(Ids1[0], "name");
+  if (err12 != "") return rp.error(err13);
+  nm = nmOp!;
+  rcOp, err14 = data.visual(Ids1[0], "rect");
+  if (err12 != "") return rp.error(err14);
+  rc = rcOp!;
+  slOp, err15 = data.visual(Ids1[0], "selected");
+  if (err12 != "") return rp.error(err15);
+  sl = slOp!;
+  enOp, err16 = data.visual(Ids1[0], "enabled");
+  if (err12 != "") return rp.error(err16);
+  en = enOp!;
+
+  htpOp, err17 = data.property(Ids1[0], "innerHTML");
+  if (err17 != "") return rp.error(err17);
+  htp = htpOp!;
+  nmpOp, err18 = data.property(Ids1[0], "name");
+  if (err18 != "") return rp.error(err18);
+  nmp = nmpOp!;
+
+  htaOp, err19 = data.attribute(Ids1[0], "innerHTML");
+  if (err19 != "") return rp.error(err19);
+  hta = htaOp!;
+  nmaOp, err20 = data.attribute(Ids1[0], "name");
+  if (err20 != "") return rp.error(err20);
+  nma = nmaOp!;
+
+
+  return rp.value(js.ws(
+    "SOURCE:\n" + html +
+    "\nSINGLE ELEMENT:\n" + id1 + "\n" + id2 +
+    "\nELEMENTS GROUP:\n" + Ids1.join("\n") +
+    "\nSINGLE SUB-ELEMENT:\n" + subId +
+    "\nSUB-ELEMENTS GROUP:\n" + SubIds.join("\n") +
+    "\nSHADOW ROOT:\n" + shId +
+    "\nSINGLE SHADOW ELEMENT:\n" + shElId +
+    "\nSHADOW ELEMENTS GROUP:\n" + ShElIds.join("\n") +
+    "\n\nVISUALS" +
+    "\n  Text: " + tx +
+    "\n  Name: " + nm +
+    "\n  Rect: " + rc +
+    "\n  Selected: " + sl +
+    "\n  Enabled: " + en +
+    "\n\nPROPERTIES" +
+    "\n  Html: " + htp +
+    "\n  Name: " + nmp +
+    "\n\nATTRIBURTES" +
+    "\n  Html: " + hta +
+    "\n  Name: " + nma
+  ));
+};

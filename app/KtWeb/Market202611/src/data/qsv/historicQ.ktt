@@ -1,0 +1,63 @@
+// Copyright 25-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Historic quote.
+
+import "libmkt/quote";
+
+/// 'Historic quote' type.
+(historicQ) [. sfffff];
+
+/// Constructor.
+/// Values <= 0 are not valid ones.
+///   date : Quote date.
+///   open : Open value.
+///   close: Close value.
+///   max  : Maximum value.
+///   min  : Minimum value.
+///   vol  : Volume value.
+//: [. sfffff]
+new : date, open, close, max, min, vol;
+
+/// Returns a <quote> with the field 'force' set to false.
+/// \<historicQ> -> <quote>
+//: [(historicQ)|(quote)]
+toQuote = \q -> return quote.new(
+  q[date], q[open], q[close], q[max], q[min], math.ftoi(q[vol]), false
+);;
+
+//: [(historicQ)|s]
+toJs = \q -> return js.wa([
+    js.ws(q[date]),
+    js.wf(q[open]),
+    js.wf(q[close]),
+    js.wf(q[max]),
+    js.wf(q[min]),
+    js.wf(q[vol])
+  ]);;
+
+//: [[(historicQ)]|s]
+aToJs = \:arr Qs -> return Qs.toJs(toJs);;
+
+/// Returns JSON object {"Qs": QsJs, "Ws": WsJs}
+//: [[. [(historicQ)][s]]|s]
+awToJs = \:arr QWs -> {
+  Qs, :arr Ws = QWs;
+  return js.wo({
+      "Qs": aToJs(Qs),
+      "Ws": Ws.toJs(js.ws)
+    });
+};
+
+//: [s|(historicQ)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[date]),
+    js.rf(A[open]),
+    js.rf(A[close]),
+    js.rf(A[max]),
+    js.rf(A[min]),
+    js.rf(A[vol])
+  ];
+};

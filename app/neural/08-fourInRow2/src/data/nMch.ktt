@@ -1,0 +1,14 @@
+// Copyright 17-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Neural machine whose inputs are board position and whose output is
+/// one value meaning:
+///   0.0 black discs win.
+///   1.0 white discs win.
+///   0.5 result is drawn.
+
+import "libnn/binnet";
+
+/// Constructor.
+//: [|(binnet)]
+new = \ -> return binnet.new(42, 126, 1, 0, 0.8);;

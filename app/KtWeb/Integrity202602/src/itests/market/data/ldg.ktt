@@ -1,0 +1,22 @@
+// Copyright 23-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Ledger data.
+
+/// Ledger type
+(ldg) [. fffff fffff];
+
+/// Constructor.
+///   stocks     : + (assets)
+///   fixed      : + (assets)
+///   cash       : + (assets)
+///   equity     : - (liabilities)
+///   sales      : - (liabilities) sales profits is -, sales losses is +
+///   margin     : - (liabilities) fixed margin profits is -, fixed losses is +
+///   fees       : - (liabilities)
+///   profits    : - (liabilities)
+///   fxprofits  : - (liabilities)
+///   differences: - (liabilities)
+//: [. fffff fffff]
+new : stocks, fixed, cash, equity, sales, margin, fees,
+      profits, fxprofits, differences;

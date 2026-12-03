@@ -1,0 +1,83 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Gecko sessions and navigation.
+/// Navigation process:
+///   1. Call 'openSession'
+///   2. Call 'go'
+///   3. Call functions of modules 'pgData' and 'pgAction'.
+/// NOTES:
+///   * If session can no be initialized, restart geckodriver.
+///   * It is possible navigate to several pages with the same 'openSession'.
+///     In such case navigation MUST NOT be in parallel.
+
+import "curl";
+
+:file ssPath = "http://localhost:4444/session";
+idPathOp = []/s/;
+
+/// Reads gecko response and returns it in a result type ([. [s]s]).
+///   r: JSON string.
+//: [s|[. [s]s]]
+rp2rs = \r -> {
+  :dic R = js.ro(r);
+  if (R.hasKey("error"))
+    return [. []/s/, js.rs(R\error) + "\n" + js.rs(R\message)];
+  return [. [R\value], ""];
+};
+
+/// Opens geckodriver market session and returns its session identifier.
+/// If the session already is open, returns 'previousId'.
+/// NOTE: If the session already is open and 'previousId' is not a identifier
+///       valid, it must be shut dawn geckodriver.
+///   previousId: Previous session id.
+///   RETURNS: [. [], error] or [. [id], ""]
+//: [s|[. [s]s]]
+openSession = \previousId -> {
+  idPathOp.clear();
+
+  rpOp, err = curl.post(ssPath, """
+    {
+      "capabilities": {
+        "alwaysMatch": {
+          "browserName": "firefox",
+          "timeouts": {
+            "script": 30000,
+            "pageLoad": 30000
+          },
+          "moz:firefoxOptions": { "args": ["-headless"] }
+        }
+      }
+    }
+  """);
+  if (!rpOp) return [. rpOp, err];
+  lv1 = js.ro(rpOp!);
+  :dic lv2 = js.ro(lv1\value);
+  if (lv2.hasKey("error") & lv2.hasKey("message")) {
+    if (
+      js.rs(lv2\error) == "session not created" &
+      js.rs(lv2\message) == "Session is already started"
+    )  {
+      idPathOp.push(ssPath.cat([previousId]));
+      return [. [previousId], ""];
+    }
+  }
+  if (lv2.hasKey("error"))
+    return [. []/s/, js.rs(lv2\error) + "\n" + js.rs(lv2\message)];
+
+  ssId = js.rs(lv2\sessionId);
+  idPathOp.push(ssPath.cat([ssId]));
+  return [. [ssId], ""];
+};
+
+/// Navigate to url.
+///   url: Url to navigate.
+///   RETURNS: error or "".
+//: [s|s]
+go = \url -> {
+  , err = curl.post(file.cat(idPathOp!, ["url"]),
+    str.fmt('{"url":"%v"}', [. url])
+  );
+  return err;
+};
+

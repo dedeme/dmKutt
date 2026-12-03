@@ -1,0 +1,200 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Update neural machines.
+
+import "libnn/countM";
+import "libdm/log";
+import "libmkt/broker";
+import "db/machineTb";
+import "db/inv/pendingTb";
+import "db/inv/operationsDb";
+import "data/machine";
+import "data/qsample";
+import "data/ocquote";
+import "data/operation";
+import "data/operations";
+import "net";
+import "cts";
+
+// Creates a new machine, trains and saves it.
+// Used in 'init'.
+_
+//: [ si[{[b]}] | ]
+mkMachine = \type, nInputs, :arr Data -> {
+  sys.println(str.fmt(
+    "Creating and training machine [%v, %v, %v]",
+    [. type, nInputs, cts.nDaysOutput]
+  ));
+  :machine mch = switch (type) {
+    "ATC": machine.newATC(nInputs, cts.nDaysOutput);
+    default: throw ([]/(machine)/, "Machine " + type + " not found.");
+  };
+  mch.update(Data, net.lastDate());
+
+  machineTb.write(type, nInputs, mch);
+
+  sys.println("Training finished");
+};
+
+/// Initialize machines.
+/// This function only must be called in 'db.init'.
+//: [|]
+init = \ -> {
+  sys.println("Creating machines");
+  :arr Qss = net.readQuotes();
+  for (mchType = cts.mchTypes()) {
+    Ninps = cts.nInps()[mchType];
+    for (nInputs = Ninps) {
+      sys.println(str.fmt("Machine [%v, %v]", [. mchType, nInputs]));
+      Data = arr.map(
+        qsample.mkArr(mchType, Qss, nInputs, 5, cts.ratioOk, "19990101"),
+        \:qsample q -> return { X: q.Inputs, Y: q.Output };
+      );
+
+      mkMachine(mchType, nInputs, Data);
+    }
+  }
+};
+
+/// Update neural machines.
+//: [ | ]
+run = \ -> {
+  try {
+    lastDate = net.lastDate();
+    Cos = net.readCos();
+    Qss = net.readQuotes();
+    for (type, Ninps = cts.nInps()) for (nInputs = Ninps) {
+      log.warning(str.fmt(
+        "Updating Group [%v, %v] -------------------",
+        [. type, nInputs]
+      ));
+
+      updateMachines(Qss, type, nInputs, lastDate);
+
+      :machine mch = machineTb.read(type, nInputs);
+      updateInvestors(Cos, type, nInputs, mch.m, lastDate);
+
+    }
+  } catch (e) {
+    log.error(e);
+  }
+};
+
+// Update machines in directory type/nInputs if machine.lastTraining < lastDate.
+_
+//: [ [[(ocquote)]]sis | ]
+updateMachines = \:arr Qss, type, nInputs, lastDate -> {
+  :machine mch = machineTb.read(type, nInputs);
+  Data = arr.map(
+    qsample.mkArr(type, Qss, nInputs, 5, cts.ratioOk, mch.lastTraining),
+    \:qsample q -> return { X: q.Inputs, Y: q.Output };
+  );
+
+  log.warning(str.fmt(
+    "Updating machine [%v, %v]",
+    [. type, nInputs]
+  ));
+
+  mch.update(Data, lastDate);
+
+  machineTb.write(type, nInputs, mch);
+};
+
+// Update investor in directory type/nInputs.
+_
+//: [ [s]si(countM)s | ]
+updateInvestors = \:arr Cos, type, nInputs, :countM m, lastDate -> {
+  log.warning("Updating investors");
+
+  year = lastDate[:4];
+
+/*
+  sampleInputs =  nInputs * switch(type) {
+    "ATB": 1;
+    "ATB2": 2;
+    "ATB3": 3;
+    default: throw ([]/i/, "Machine " + type + " not found.");
+  };
+*/
+  AllPendings = []/(operation)/;
+  for (nick = Cos) {
+    :arr Qs = net.readQs(nick);
+//    Cs = arr.map(Qs[-sampleInputs:], \:ocquote oc -> return oc.close;);
+    Ins = qsample.inputsFromQuotes(type, Qs, Qs.size() - nInputs, Qs.size());
+    if (m.result(Ins))
+      AllPendings.push(operation.new(false, lastDate, nick, 0, 0.0, 0.0));
+  }
+
+  for (inv = 0:4) {
+    :arr Pendings = pendingTb.read(type, nInputs, inv);
+    Pendings.shuffle(); // To avoid byas.
+
+    :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+    :arr Operations = opsTb.Ops;
+    cashV = [0.0];
+    if (inv < 2) {
+      cashV! = arr.reduce(
+        opsTb.Portfolio,
+        opsTb.profits,
+        \r, :operation o -> return r - o.total;
+      );
+      cashV! = Operations.reduce(
+        cashV!,
+        \r, :operation o -> return o.isSale ? r + o.total : r - o.total;
+      );
+    }
+    newBuysV = [0];
+
+    ToRemove = []/s/;
+    for (:operation o = Pendings) {
+      if (o.isSale) {
+        if (net.quotesAfterDate(o.date) >= cts.nDaysOutput) {
+          open = arr.peek(net.readQs(o.nick))[ocquote.open];
+          Operations.push(operation.new(
+            true, lastDate, o.nick, o.stocks, open, broker.sell(o.stocks, open)
+          ));
+          ToRemove.push(o.nick);
+        }
+      } else {
+        if (lastDate > o.date) {
+          open = arr.peek(net.readQs(o.nick))[ocquote.open];
+          stocks = math.ftoi(cts.bet / open);
+          cost = broker.buy(stocks, open);
+          cash = switch (inv) {
+            0: cts.initialCash0 + cashV!;
+            1: cts.initialCash1 + cashV!;
+            2: newBuysV! < 1 ? 1000000.0 : -100.0;
+            default: newBuysV! < 2 ? 1000000.0 : -100.0;
+          };
+          if (cost < cash) {
+            Operations.push(operation.new(
+              false, lastDate, o.nick, stocks, open, cost
+            ));
+            cashV! -= cost;
+            newBuysV! += 1;
+
+            o.isSale = true;
+            o.date = lastDate;
+            o.stocks = stocks;
+          } else {
+            ToRemove.push(o.nick);
+          }
+        } else {
+          ToRemove.push(o.nick);
+        }
+      }
+    }
+    for (nick = ToRemove)
+      Pendings.filterIn(\:operation o -> return o.nick != nick;);
+
+    for (:operation op = AllPendings) {
+      if (!Pendings.any(\:operation o -> return o.nick == op.nick;))
+        Pendings.push(op);
+    }
+
+    operationsDb.write(type, nInputs, inv, year, opsTb);
+    pendingTb.write(type, nInputs, inv, Pendings);
+  }
+};
+

@@ -15,7 +15,7 @@ text = """
 
   U (UUDD0 reference) = c * δ-
   Q (QFIX reference) = c / γ+
-  Qt (QFIX change top) = c * (1 + γ+) / 2
+  Qt (QFIX change top) = c * (1 + γ+) / 2 [= (c + c * γ+) / 2]
   Ref = Q;
   isSold = 0
 
@@ -25,35 +25,36 @@ text = """
   prvC = Previous close
 
   isSold
-    ? df = c - prvC
-      U0 = U * (prvC + df) / prvC
-      U2 = U < U0 ? U : U0
-      c > U2 | c > Q
-        ? isSold = false
-          U = c * δ-
-          Q = c / γ+
-          Qt = c * (1 + γ+) / 2
-          Ref = Q
-        : U = U2
-          while c < Qt
-            Q = Q / γ+
-            r = Q / γ+
-            Qt = (r + r / γ+) / 2
-          Ref = U < Q ? U : Q
-    : df = c - prvC
-      U0 = U * (prvC + df) / prvC
-      U2 = U > U0 ? U : U0
-      c < U2 | c < Q
-        ? isSold = true
-          U = c * δ+
-          Q = c * γ+
-          Qt = (c + c / γ+) / 2
-          Ref = Q
-        : U = U2
-          while c > Qt
-            Q = Q * γ+
-            r = Q * γ+
-            Qt = (r  + r * γ+) / 2
-          Ref = U > Q ? U : Q
+    ? c > U | c > Q
+      ? isSold = 0
+        U = c * δ-
+        Q = c / γ+
+        Qt = c * (1 + γ+) / 2 [= (c + c * γ+) / 2]
+        Ref = Q
+      : U0 = U * c / prvC
+        U = U < U0 ? U : U0
+        while c < Qt
+          Q = Q / γ+
+          Qt = Q / γ+
+          Qt = (Qt + Qt / γ+) / 2
+        Ref = U < Q ? U : Q
+    : c < U | c < Q
+      ? isSold = 1
+        U = c * δ+
+        Q = c * γ+
+        Qt = (c + c / γ+) / 2
+        Ref = Q
+      : U0 = U * c / prvC
+        U = U > U0 ? U : U0
+        while c > Qt
+          Q = Q * γ+
+          Qt = Q * γ+
+          Qt = Qt * (1 + γ+) / 2 [= (Qt + Qt * γ+) / 2]
+        Ref = U > Q ? U : Q
+
+  NOTA: En el cálculo de la referencia QFIX se determinan dos puntos:
+        - La referencia (Q).
+        - La referencia de cambio (Qt) que se situa a 1,5 avances de Q.
+          (La primera cotización está a 1 avance de Q).
   </pre>
 """;

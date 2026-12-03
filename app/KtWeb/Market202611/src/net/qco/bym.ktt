@@ -1,0 +1,123 @@
+// Copyright 29-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company card from BSMKS.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/qco";
+
+_
+url0 = "https://www.bolsasymercados.es/es/bme-exchange/mercados-y-cotizaciones/acciones/ficha.{code}.html#/";
+
+_
+//: [s|s]
+url = \code -> return str.replace(url0, "{code}", code);;
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  code = js.rs(Rq\data);
+  return switch (get) {
+    "url": rp.value(js.ws(url(code)));
+    "page": html(code);
+    "result": rp.fromRs(pageInfo(code), qco.cwToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [s|s]
+html = \code -> {
+   htmlOp, err = hreaders.wait(url(code), 2000);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [s|[. [[. (qco)[s]]]s]]
+pageInfo = \code -> {
+  htmlOp, err = hreaders.wait(url(code), 2000);
+  if (err != "") return [. []/[. (qco)[s]]/, err];
+  :str html = htmlOp!;
+
+  open = -1.0;
+  closeV = [-1.0];
+  maxV = [-1.0];
+  minV = [-1.0];
+  volV = [-1.0];
+  Ws = []/s/;
+
+  ixV = [html.index(">Últimos Precios<")];
+  if (ixV! == -1) ixV! = html.index(">Precios Cierre<");
+  ixTV = [ixV!];
+  if (ixV! == -1) Ws.push("Start '>Últimos Precios<' or '>Precios Cierre<' not found");
+  else {
+    ixTV! = html.indexFrom(">Último<", ixV!);
+    if (ixTV! != -1) ixTV! = html.indexFrom(">Cierre<", ixV!);
+    if (ixTV! != -1) {
+      ixV! = ixTV!;
+      start = html.indexFrom("<span>", ixTV!);
+      if (start != -1) {
+        end = html.indexFrom("</", start);
+        if (end != -1) {
+          qOp = math.fromIso(html[start + 6:end]);
+          if (!qOp)  Ws.push("Bad number in 'Último'");
+          else closeV! = qOp!;
+        } else Ws.push("End of 'Último' not found");
+      } else Ws.push("<span> of 'Último' not found");
+    } else Ws.push("Start of 'Último' not found");
+
+    ixTV! = html.indexFrom(">Precios Máx/Mín<", ixV!);
+    if (ixTV! != -1) {
+      ixV! = ixTV!;
+      start = html.indexFrom("<span>", ixTV!);
+      if (start != -1) {
+        end = html.indexFrom("</", start);
+        if (end != -1) {
+          Vals = str.splitTrim(html[start + 6:end], "/");
+          if (arr.size(Vals) == 2) {
+            {
+              qOp = math.fromIso(Vals[0]);
+              if (!qOp)  Ws.push("Bad number in 'Maximum'");
+              else maxV! = qOp!;
+            }
+            {
+              qOp = math.fromIso(Vals[1]);
+              if (!qOp)  Ws.push("Bad number in 'Minimum'");
+              else minV! = qOp!;
+            }
+          } else Ws.push("'Máx-Min' has not 2 values");
+
+        } else Ws.push("End of 'Máx-Mím' not found");
+      } else Ws.push("<span> of 'Máx-Mím' not found");
+    } else Ws.push("Start of 'Máx-Mím' not found");
+
+    ixTV! = html.indexFrom(">Volumen", ixV!);
+    if (ixTV! != -1) {
+      // ixV! = ixTV!;
+      start = html.indexFrom("<span>", ixTV!);
+      if (start != -1) {
+        end = html.indexFrom("</", start);
+        if (end != -1) {
+          qOp = math.fromIso(html[start + 6:end]);
+          if (!qOp)  Ws.push("Bad number in 'Volumen'");
+          else volV! = qOp!;
+        } else Ws.push("End of 'Volumen' not found");
+      } else Ws.push("<span> of 'Volumen' not found");
+    } else Ws.push("Start of 'Volumen' not found");
+  }
+
+  return [. [[. qco.new(open, closeV!, maxV!, minV!, volV!), Ws]], ""];
+};

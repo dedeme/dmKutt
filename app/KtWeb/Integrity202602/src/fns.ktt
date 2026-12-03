@@ -1,0 +1,8 @@
+// Copyright 18-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global functions.
+
+/// Returns a message type Found-Expected.
+//: [ss|s]
+foundExp = \f, e -> return "Found   : " + f + "\nExpected: " + e;;

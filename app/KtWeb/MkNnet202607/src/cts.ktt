@@ -1,0 +1,54 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libdm/svrp";
+
+/// Application name.
+appName = "MkNnet";
+/// Application version.
+version = "202607";
+/// Data version.
+dataVersion = "202607";
+/// Data file.
+//: [|s]
+dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;
+/// Number of quotes in historic tables.
+historicQuotes = 610;
+
+// External paths --------------------------------------------------------------
+
+/// Directory of historic quotes tables type 'NICK.tb'.
+quotesPath = "/dm/KtWeb/dmcgi/Market/quotes";
+/// Table with companies data.
+cosPath = "/dm/KtWeb/dmcgi/Market/cos.tb";
+
+// Machines --------------------------------------------------------------------
+
+/// Machine types list.
+//: [|[s]]
+mchTypes = \ -> return ["ATC"];;
+
+/// [. Number of inputs to analyze]
+//: [ | {[i]} ]
+nInps = \ -> return {
+    "ATC": [ 14, 15, 16, 17]
+  };;
+
+/// Number of days output
+nDaysOutput = 5;
+
+/// Ratio of profits to make output equals to 1.0.
+ratioOk = 0.02;
+
+// Investors -------------------------------------------------------------------
+
+/// Initial cash of investor 0 (€).
+initialCash0 = 300000.0;
+
+/// Initial cash of investor 1 (€).
+initialCash1 = 100000.0;
+
+/// Bet (€)
+bet = 10000.0;

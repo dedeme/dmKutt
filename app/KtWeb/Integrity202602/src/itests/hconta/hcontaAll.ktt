@@ -1,0 +1,13 @@
+// Copyright 26-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "balance";
+
+/// All tests.
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> return
+  balance.tests()
+;;

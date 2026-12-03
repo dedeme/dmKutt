@@ -1,0 +1,41 @@
+// Copyright 05-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company nicks reader.
+
+// Table with companies data.
+_
+path = "/dm/KtWeb/dmcgi/Market/cos.tb";
+
+/// Returns nicks of every company sorted by ascendent alphabetic order.
+//: [|[s]]
+read = \ -> {
+  Cos = arr.fromJs(
+    js.ra(file.read(path))[1],
+    \j -> {
+      A = js.ra(j);
+      return js.rs(A[0]);
+    }
+  );
+  Cos.sort(\c1, c2 -> return c1 < c2;);
+  return Cos;
+};
+
+/// Returns selected companies sorted by ascendent alphabetic order.
+//: [|[s]]
+readSel = \ -> {
+  Cos = arr.map(
+    arr.filter(
+      arr.fromJs(
+        js.ra(file.read(path))[1],
+        \j -> {
+          A = js.ra(j);
+          return [. js.rs(A[0]), js.rb(A[1])];
+        }
+      ),
+      \Tp -> return Tp[1];
+    ), \Tp -> return Tp[0];
+  );
+  Cos.sort(\c1, c2 -> return c1 < c2;);
+  return Cos;
+};

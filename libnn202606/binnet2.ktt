@@ -1,0 +1,402 @@
+// Copyright 08-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Sigmoid neural net with binary values and configurable learning.
+
+import "fns";
+
+(binnet2) [. iiiii[ [. [[f]][f]] ] ];
+
+/// Constructor. Do not use directly: Use new.
+///   tm        : Contruction time (it can be used as id).
+///   inputSize : Arguments number of input.
+///   hiddenSize: Arguments number of hidden layer.
+///   outputSize: Arguments number of output.
+///   layers    : Number of hidden layers (>= 0).
+///   WBs       : Array of pairs
+///                 [0]: Matrix of weights
+///                 [1]: Array of biased values.
+//: (binnet2)
+new0 : tm, inputSize, hiddenSize, outputSize, layers, WBs;
+
+/// Constructor.
+///   inputSize: Arguments number of input.
+///   hiddenSize: Arguments number of hidden layer (squared matrix).
+///   outputSize: Arguments number of output.
+///   layers    : Number of hidden layers (>= 0).
+//: [ iiii | (binnet2) ]
+new = \inputSize, hiddenSize, outputSize, layers -> {
+  WeBis = []/[. [[f]][f] ]/;
+  WeBis.push([.
+    fns.randMatrix(hiddenSize, inputSize),
+    fns.randArray(hiddenSize)
+  ]);
+
+  for (i = 0 : layers)
+    WeBis.push([.
+      fns.randMatrix(hiddenSize, hiddenSize),
+      fns.randArray(hiddenSize)
+    ]);
+
+  WeBis.push([.
+    fns.randMatrix(outputSize, hiddenSize),
+    fns.randArray(outputSize)
+  ]);
+  return new0(time.now(), inputSize, hiddenSize, outputSize, layers, WeBis);
+};
+
+/// Returns a deep copy of 'nn'. The field 'tm' is updated.
+//: [ (binnet2) | (binnet2) ]
+clone = \nn -> return new0(
+    time.now(),
+    nn[inputSize], nn[hiddenSize], nn[outputSize],
+    nn[layers],
+    arr.map(nn[WBs], \WB -> {
+      :arr W, :arr B = WB;
+      return [.
+        W.map(\:arr Row -> return Row.map(\n -> return n;);),
+        B.map(\n -> return n;)
+      ];
+    })
+  );;
+
+/// Returns a representation of 'nn'.
+//: [ (binnet2)|s ]
+toStr = \nn -> {
+  R = [
+    "Parameters:",
+    str.fmt(
+      "%v, %v, %v, %v, %v",
+      [.  time.toStr(nn[tm]),
+          nn[inputSize], nn[hiddenSize],
+          nn[outputSize], nn[layers]
+      ]
+    )
+  ];
+  for (i, WB = nn[WBs]) {
+    if (i == nn[layers] + 1) R.push("\nOut:");
+    else if (i == 0) R.push("\nIn:");
+    else R.push(str.fmt("\nHidden %v:", [. i - 1]));
+    W, B = WB;
+    for (j, nB = B) {
+      L = []/s/;
+      for (nW = W[j]) L.push(js.wf2(nW, 4));
+      R.push("|" + L.join(",") + "| |" + js.wf2(nB, 4) + "|");
+    }
+  }
+
+  return R.join("\n");
+};
+
+/// Serializes 'nn'.
+//: [ (binnet2) | s ]
+toJs = \nn ->
+  return js.wa([
+    js.wi(nn[tm]),
+    js.wi(nn[inputSize]),
+    js.wi(nn[hiddenSize]),
+    js.wi(nn[outputSize]),
+    js.wi(nn[layers]),
+    arr.toJs(
+      nn[WBs],
+      \WB -> {
+        W, B = WB;
+        return js.wa([
+          arr.toJs(W, \Row -> return arr.toJs(Row, js.wf);),
+          arr.toJs(B, js.wf)
+        ]);
+      }
+    )
+  ]);;
+
+/// Restores JSONized 'nn'.
+//: [ s | (binnet2) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return new0(
+    js.ri(A[tm]),
+    js.ri(A[inputSize]),
+    js.ri(A[hiddenSize]),
+    js.ri(A[outputSize]),
+    js.ri(A[layers]),
+    arr.fromJs(A[WBs], \WBj -> {
+      P = js.ra(WBj);
+      Wj = P[0];
+      Bj = P[1];
+      return [.
+        arr.fromJs(Wj, \Rowj -> return arr.fromJs(Rowj, js.rf);),
+        arr.fromJs(Bj, js.rf)
+      ];
+    })
+  );
+};
+
+/// Returns Array with ouputs of each 'WB' (weight matrix and bias array).
+/// Each ouput is an array width as many elements as rows are in W or elements
+/// in B.
+/// Each element is a float '0 <= n < 1'
+///   nn: Neural net.
+///   X : Input array. Array of floats '0 <= n < 1' of 'nn.inputSize' elements.
+//: [ (binnet2)[f] | [[f]] ]
+forward = \nn, X -> {
+  inV = [X];
+  R = []/[f]/;
+  for (WB = nn[WBs]) {
+    W, B = WB;
+    Vs = []/f/;
+    for (row, Row = W) {
+      sumV = [0.0];
+      for (col, n = Row) sumV! += n * inV![col];
+      Vs.push(fns.sigmoid(sumV! + B[row]));
+    }
+    R.push(Vs);
+    inV! = Vs;
+  }
+  return R;
+};
+
+/// Train on a single example.
+/// Returns quadratic error (Sum(e^2)/n).
+///   nn: Neural net.
+///   lrn: Learning ratio (0 < lr <= 1).
+///   X: Input array. Array of floats '0 <= n < 1'.
+///   Y: Expected output array. Array of floats '0 <= n < 1'.
+//: [ (binnet2)f[f][f] | f ]
+trainExample = \nn, lrn, X, Y -> {
+  Fw = forward(nn, X);
+  fwIxV = [arr.size(Fw) - 1];
+
+  // CALCULATE DELTAS.
+
+  AllDeltas = []/[f]/;
+
+  Errors = []/f/;
+  Deltas = []/f/;
+  Fout = Fw[fwIxV!];
+  for (i, n = Fout) {
+    e = Y[i] - n;
+    Errors.push(e);
+    Deltas.push(e * fns.sigmoidDeriv(n));
+  }
+  Qerror = Errors.reduce(0.0, \r, e -> return r + e * e;) /
+    math.itof(Errors.size());
+
+  AllDeltas.push(Deltas.copy());
+
+  for (hi = 0 : nn[layers] + 1) {
+    Errors.clear();
+    Deltas.clear();
+    PrevDeltas = AllDeltas.peek();
+    Ws = nn[WBs][fwIxV!][0];
+    fwIxV! -= 1;
+    F = Fw[fwIxV!];
+    for (col = 0 : nn[hiddenSize]) {
+      sumV = [0.0];
+      for (row, w = Ws) sumV! += w[col] * PrevDeltas[row];
+      Errors.push(sumV!);
+    }
+    for (i, f = F)
+      Deltas.push(Errors[i] * fns.sigmoidDeriv(f));
+    AllDeltas.push(Deltas.copy());
+  }
+
+  // CORRECT WEGHTS AND BIASES
+
+  ixV = [nn[layers] + 1];
+  for (Ds = AllDeltas) {
+    W, B = nn[WBs][ixV!];
+    Vs = ixV! == 0
+      ? X
+      : Fw[ixV! - 1]
+    ;
+    ixV! -= 1;
+    for (row, d = Ds){
+      for (col, v = Vs) W[row][col] = W[row][col] + lrn * d * v;
+      B[row] = lrn * d;
+    }
+  }
+
+  return Qerror;
+};
+
+/// Train for n epochs on dataset
+///   nn     : Neural net.
+///   lrn    : Learning ratio (0 < lr <= 1).
+///   Dataset: Array of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              [ { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ]
+///   epochs ; Number of iterations with 'Dataset'.
+///   logN   ; Iterations to print imtermeditate results. If its value <= 0
+///            no log will be shown.
+//: [ (binnet2)f[{[f]}]ii | ]
+train = \nn, lrn, :arr Dataset, epochs, logN -> {
+  sz = math.itof(Dataset.size());
+  prevLossV = [0.0];
+  Incs = []/f/;
+  avgV = [0.0];
+  for (i = 0:epochs) {
+    i1 = i + 1;
+    if (logN > 0 & (i1 % logN == 0 | i1 == epochs)) {
+      sumV = [0.0];
+      for (D = Dataset) sumV! += trainExample(nn, lrn, D\X, D\Y);
+      loss = sumV! / sz;
+      expectedV = [loss];
+      if (i > 0) {
+        inc = loss - prevLossV!;
+        prevLossV! = loss;
+        if (Incs.size() == 10) {
+          out = Incs.shift();
+          Incs.push(inc);
+          avgV! = avgV! + (inc - out) / 10.0;
+          expectedV! += math.itof((epochs - i) / logN) * avgV!;
+        } else {
+          Incs.push(inc);
+          if (Incs.size() == 10)
+            avgV! = Incs.reduce(0.0, \r, n -> return n + r;) / 10.0;
+        }
+      } else {
+        prevLossV! = loss;
+      }
+      sys.println(str.fmt(
+        "Epoch %v, sample loss: %v (expected: %v)",
+        [. i, js.wf2(loss, 8), js.wf2(expectedV!, 8)]
+      ));
+    } else {
+      for (D = Dataset) trainExample(nn, lrn, D\X, D\Y);
+    }
+  }
+};
+
+/// Train for n epochs on dataset returning the quadratic error average of
+/// the last 'epoch'.
+///   nn     : Neural net.
+///   lrn    : Learning ratio (0 < lr <= 1).
+///   Dataset: Array of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              [ { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ]
+///   epochs ; Number of iterations with 'Dataset'.
+//: [ (binnet2)f[{[f]}]i | f ]
+train2 = \nn, lrn, :arr Dataset, epochs -> {
+  sz = math.itof(Dataset.size());
+  for (i = 0:epochs - 1) for (D = Dataset) trainExample(nn, lrn, D\X, D\Y);
+  return Dataset.reduce(
+    0.0, \r, D -> return r + trainExample(nn, lrn, D\X, D\Y);
+    ) / sz
+  ;
+};
+
+/// Train from dataset iterator
+///   nn     : Neural net.
+///   lrn    : Learning ratio (0 < lr <= 1).
+///   dataset: Iterator of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              arr.toIter([
+///                { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ])
+///   epocLen: Number of advances of dataSet to calculate losses.
+///   withLog: 'true' if intermiedate results are shown.
+//: [ (binnet2)f[! {[f]}]ib | ]
+trainIt = \nn, lrn, :iter dataset, epocLen, withLog -> {
+  sumV = [0.0];
+  for (i, D = dataset) {
+    sumV! += trainExample(nn, lrn, D\X, D\Y);
+    if (epocLen > 0 & (i+1) % epocLen == 0) {
+      loss = i == 0
+        ? sumV!
+        : sumV! / math.itof(epocLen)
+      ;
+      if (loss > 0.60) {
+        nn[WBs] = new(
+          nn[inputSize], nn[hiddenSize], nn[outputSize],
+          nn[layers]
+        )[WBs];
+        if (withLog) sys.println("Restarted");
+      }
+
+      sumV! = 0.0;
+      if (withLog)
+        sys.println(str.fmt(
+          "Iteration %v, sample loss: %v", [. i+1, js.wf2(loss, 8)]
+        ));
+    }
+  }
+};
+
+/// Train from dataset iterator returning the quadratic error average.
+///   nn     : Neural net.
+///   lrn    : Learning ratio (0 < lr <= 1).
+///   dataset: Iterator of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              arr.toIter([
+///                { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ])
+//: [ (binnet2)f[! {[f]}] | f ]
+trainIt2 = \nn, lrn, :iter dataset -> {
+  sumV = [0.0];
+  iV = [0];
+  for (D = dataset) {
+    sumV! += trainExample(nn, lrn, D\X, D\Y);
+    iV! += 1;
+  }
+  return sumV! / math.itof(iV!);
+};
+
+/// Train from dataset iterator
+///   nn     : Neural net.
+///   lrn    : Learning ratio (0 < lr <= 1).
+///   dataset: Iterator of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              arr.toIter([
+///                { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ])
+///   epocLen: Number of advances of dataSet to calculate losses.
+///   fnLog  : Function to show intermediate results.
+//: [ (binnet2)f[! {[f]}]i[s|] | ]
+trainItFn = \nn, lrn, :iter dataset, epocLen, fnLog -> {
+  sumV = [0.0];
+  for (i, D = dataset) {
+    sumV! += trainExample(nn, lrn, D\X, D\Y);
+    if (epocLen > 0 & (i+1) % epocLen == 0) {
+      loss = i == 0
+        ? sumV!
+        : sumV! / math.itof(epocLen)
+      ;
+      if (loss > 0.60) {
+        nn[WBs] = new(
+          nn[inputSize], nn[hiddenSize], nn[outputSize],
+          nn[layers]
+        )[WBs];
+        fnLog("Restarted");
+      }
+
+      sumV! = 0.0;
+      fnLog(str.fmt(
+        "Iteration %v, sample loss: %v", [. i+1, js.wf2(loss, 8)]
+      ));
+    }
+  }
+};
+
+/// Returns predicted value by model.
+///   nn     : Neural net.
+///   X      : Input data (The same of 'forward").
+//: [ (binnet2)[f] | [f] ]
+predict = \nn, X -> return arr.peek(forward(nn, X));;
+

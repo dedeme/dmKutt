@@ -1,0 +1,12 @@
+// Copyright 06-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Generator for opderations iterator.
+
+import "operation";
+
+(genOp) [. sii[s]i[(operation)]if{f}];
+
+/// Constructor.
+//: (genOp)
+new : type, nInputs, inv, Years, yearsIx, Ops, opsIx, prof, Pfl;

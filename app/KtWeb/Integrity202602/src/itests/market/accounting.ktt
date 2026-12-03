@@ -1,0 +1,85 @@
+// Copyright 20-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "../../data/fail";
+import "data/ann";
+import "data/settlement";
+import "data/ldg";
+import "fns";
+
+/// Path ot NICK.tb files.
+:file accPath = "/dm/KtWeb/dmcgi/Market/acc/diaries";
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+
+  Years = arr.map(accPath.dir(), \tb -> return tb;);
+  Years.sort(\n1, n2 -> return n1 < n2;);
+
+  LastYearAnns = arr.fromJs(
+    js.ra(file.read(accPath.cat([Years.peek()])))[1],
+    ann.fromJs
+  );
+
+  AllYearsAnns = []/(ann)/;
+  for (y = Years) {
+    AllYearsAnns.cat(arr.fromJs(
+      js.ra(file.read(accPath.cat([y])))[1],
+      ann.fromJs
+    ));
+  }
+
+  :settlement lastSett = ann.mkSettlement(false, LastYearAnns);
+  for (e = lastSett.Errors) Fails.push(fail.new("Last year:\n" + e));
+  :settlement allSett = ann.mkSettlement(true, AllYearsAnns);
+  for (e = allSett.Errors) Fails.push(fail.new("All the years:\n" + e));
+
+  if (lastSett.ledger != allSett.ledger) {
+    Fails.push(fail.new2(
+      "Ledger",
+      fns.foundExp(
+        "(All) : " + sys.toStr(allSett.ledger),
+        "(Last): " + sys.toStr(lastSett.ledger)
+      )
+    ));
+  }
+
+  if (lastSett.Portfolio != allSett.Portfolio) {
+    Fails.push(fail.new2(
+      "Stocks portfolio",
+      fns.foundExp(
+        "(All) :\n" + sys.toStr(allSett.Portfolio),
+        "(Last):\n" + sys.toStr(lastSett.Portfolio)
+      )
+    ));
+  }
+
+  if (lastSett.PortfolioFx != allSett.PortfolioFx) {
+    Fails.push(fail.new2(
+      "Fixed incomes portfolio",
+      fns.foundExp(
+        "(All) :\n" + sys.toStr(allSett.PortfolioFx),
+        "(Last):\n" + sys.toStr(lastSett.PortfolioFx)
+      )
+    ));
+  }
+
+  return Fails;
+};
+
+/// Returns the cash value at 'date'
+//: [s|f]
+getCash = \date -> {
+  Years = arr.map(accPath.dir(), \tb -> return tb;);
+  lastYear = Years.reduce(Years.peek(), \r, y -> return r > y ? r : y;);
+  LastYearAnns = arr.filter(
+    arr.fromJs(js.ra(file.read(accPath.cat([lastYear])))[1], ann.fromJs),
+    \:ann a -> return a.date <= date;
+  );
+
+  :settlement lastSett = ann.mkSettlement(false, LastYearAnns);
+  :ldg l = lastSett.ledger;
+  return l.cash;
+};

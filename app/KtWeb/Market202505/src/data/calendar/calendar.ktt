@@ -93,7 +93,7 @@ isOpen =  \c, ttm -> {
     //: [(timetable)|b]
     inLimits = \:timetable tt -> return
       (h > tt.hopen | (h == tt.hopen & m >= tt.mopen)) &
-			(h < tt.hclose | (h == tt.hclose & m <= tt.mclose))
+      (h < tt.hclose | (h == tt.hclose & m <= tt.mclose))
     ;;
 
     specialDayOp = arr.find(

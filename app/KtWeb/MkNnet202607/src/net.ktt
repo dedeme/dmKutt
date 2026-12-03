@@ -1,0 +1,104 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of external data sources.
+
+import "libmkt/quotes";
+import "cts";
+import "data/ocquote";
+
+_
+lastDateOp = []/s/;
+
+/// Returns last date of registered quote in format YYYYMMDD.
+//: [|s]
+lastDate = \ -> {
+  if (!lastDateOp) {
+    CosTb = js.ra(file.read(cts.cosPath));
+    nick = js.rs(CosTb[0]);
+    tb = file.cat(cts.quotesPath, [nick + ".tb"]).read();
+    ix = str.index(tb, ":");
+    lastDateOp.push(tb[:ix]);
+  }
+  return lastDateOp!;
+};
+
+_
+Dates = []/s/;
+_
+//: [|]
+setDates = \ -> {
+  if (!Dates) {
+    CosTb = js.ra(file.read(cts.cosPath));
+    nick = js.rs(CosTb[0]);
+    tb = file.cat(cts.quotesPath, [nick + ".tb"]).read();
+    Lines = str.split(tb, "\n");
+    for (l = Lines) Dates.push(l[:str.index(l, ":")]);
+  }
+};
+
+/// Returns historic dates from before to after.
+//: [|[s]]
+dates = \ -> {
+  setDates();
+  return arr.reverse(Dates);
+};
+
+/// Returns the number of quotes after 'date'.
+//: [s|i]
+quotesAfterDate = \date -> {
+  setDates();
+  return Dates.index(\d -> return d <= date;);
+};
+
+/// Read selected companies Nick.
+//: [|[s]]
+readCos = \ -> {
+  CosTb = js.ra(file.read(cts.cosPath));
+  CosSel = arr.fromJs(CosTb[1], \j -> {
+      A = js.ra(j);
+      return [. js.rs(A[0]), js.rb(A[1])];
+    });
+  Cos = CosSel
+    .filter(\CS -> return CS[1];)
+    .map(\CS -> return CS[0];)
+  ;
+  return Cos;
+};
+
+/// Read (ocquotes) of 'nick'. Quotes are regularized and sorted from before to
+/// after.
+//: [ s | [(ocquote)] ]
+readQs = \nick -> {
+  Qs = quotes.read(cts.quotesPath, [nick]);
+
+  R = []/(ocquote)/;
+  Os = Qs.Opens;
+  Cs = Qs.Closes;
+  for (i, d = Qs.Dates)
+    R.push(ocquote.new(d, Os[i][0], Cs[i][0]));
+
+  return R;
+};
+
+/// Read table with regularized opens and closes of selected companies of Market.
+/// Time is from before to after.
+//: [ | [[(ocquote)]] ]
+readQuotes = \ -> {
+  Qs = quotes.read(cts.quotesPath, readCos());
+
+  R = []/[(ocquote)]/;
+  for (i = 0:arr.size(Qs.Cos))  R.push([]/(ocquote)/);
+
+  Os = Qs.Opens;
+  Cs = Qs.Closes;
+  for (i, d = Qs.Dates) {
+    OsDay = Os[i];
+    CsDay = Cs[i];
+    for (co = 0:arr.size(Qs.Cos))
+      arr.push(R[co], ocquote.new(d, OsDay[co], CsDay[co]));
+  }
+
+  return R;
+};
+

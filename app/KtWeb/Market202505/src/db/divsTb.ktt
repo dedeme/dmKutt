@@ -1,0 +1,27 @@
+// Copyright 29-Nov-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dividends table.
+
+import "data/div";
+import "cts";
+
+_
+//: [|s]
+fpath = \ -> return file.cat(cts.dataPath(), ["divs.tb"]);;
+
+/// Initialize table.
+//: [|]
+init = \ -> if (!file.exists(fpath())) write([]);;
+
+/// Reads table as JS string.
+//: [|s]
+readJs = \ -> return file.read(fpath());;
+
+/// Reads table
+//: [|[(div)]]
+read = \ -> return arr.fromJs(file.read(fpath()), div.fromJs);;
+
+/// Writes table
+//: [[(div)]|]
+write = \tb -> file.write(fpath(), arr.toJs(tb, div.toJs));;

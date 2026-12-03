@@ -1,0 +1,22 @@
+// Copyright 09-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// tests
+
+import "data/machine";
+import "data/machineFactory";
+import "data/machine2";
+import "db";
+
+//: [|]
+run = \ -> {
+//  sys.println(db.list());
+
+  :machine2 mch2 = machine2.new();
+  :machineFactory mf = db.readMachine(2);
+  mch = mf.toMachine();
+
+  mch2.trainCorrection(true, mch);
+  mch2.trainCorrection(false, mch);
+  sys.println(mch2.toJs());
+};

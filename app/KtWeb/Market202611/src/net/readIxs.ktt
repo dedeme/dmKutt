@@ -1,0 +1,27 @@
+// Copyright 23-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of indices data.
+
+import "data/qsv/qsv";
+import "data/qsv/historicQ";
+import "ixs/ibex";
+import "ixs/ibexCos" : ibexCs;
+import "ixs/ixs" : is;
+
+/// Returns historic quotes of IBEX in a Result [. quotes, warnings]
+//: [|[. [[. [(historicQ)][s]]]s]]
+ibexHistoric = \ -> return ibex.pageInfo();;
+
+/// Returns nicks of IBEX components in a Result [. server, companies, warnings].
+//: [|[. [[. s[s][s]]]s]]
+ibexCos = \ -> return ibexCs.pageInfo();;
+
+/// Returns current quotes of ibex and euro indexes in a Result
+/// [. ibexQuotes, euroQuotes]
+/// ImbexQuotes and euroQuotes are pairs [. tick, open]
+//: [|[. [[. [. ff][. ff]]]s]]
+ixs = \ -> return is.pageInfo2();;
+
+
+//  return [. [[. Ibex, Euro, Ws]], ""];

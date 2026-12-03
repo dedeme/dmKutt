@@ -1,0 +1,69 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main page.
+
+import "libdm/svrp";
+import "libdm/log";
+import "data/machine";
+import "data/operation";
+import "data/operations";
+import "db/machineTb";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "cts";
+import "net";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      year = time.now().toStr()[:4];
+      Groups = {}/[. s[[. ff]]]/; // [. machine,[profits,profits%]]]
+      for (type, Ninps = cts.nInps()) for (nInputs = Ninps) {
+        m = machine.toJsClient(machineTb.read(type, nInputs));
+        Invs = []/[. ff]/;
+        for (i = 0:4) {
+          :operations opsTb = operationsDb.read(type, nInputs, i, year);
+          days, profs = opsTb.results(creationTb.read(type, nInputs, i));
+          icash = switch(i) {
+            0: cts.initialCash0;
+            1: cts.initialCash1;
+            2: cts.bet * math.itof(cts.nDaysOutput);
+            3: 2.0 * cts.bet * math.itof(cts.nDaysOutput);
+            default: throw ([]/f/, str.fmt("Investor %v not found.", [.i]));
+          };
+          Invs.push([. profs, profs * math.itof(days) / (icash * 365.0)]);
+        }
+
+        Groups.put(
+          type + "-" + ("00" + js.wi(nInputs))[-2:],
+          [. m, Invs]
+        );
+      }
+      return svrp.mk({
+        lastDate: js.ws(net.lastDate()),
+        Groups: Groups.toJs(\E -> return js.wa([
+            E[0],
+            arr.toJs(E[1], \I -> return js.wa([js.wf(I[0]), js.wf(I[1])]);)
+          ]);)
+      });
+    }
+    "del": {
+      machineTb.del(
+        js.rs(Rq\type),
+        js.ri(Rq\nInputs)
+      );
+      return svrp.mkEmpty();
+    }
+    "getLog": return svrp.mk({
+        Log: log.readJs()
+      });
+    "resetLog": {
+        log.reset();
+        return svrp.mkEmpty();
+      }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

@@ -25,16 +25,16 @@ _
 upGap = \q, jmp, lgJmp ->
   return math.pow(jmp, math.round(math.log(q)/lgJmp, 0) + 1.0);;
 _
-//: [ffff|f]
-downGap2 = \q, ref, jmp, lgJmp -> {
+//: [fff|f]
+downGap2 = \q, ref, jmp -> {
   ref2 = ref * jmp;
-  return ref2 * math.sqrt(jmp) >= q ? ref : downGap2(q, ref2, jmp, lgJmp);
+  return ref2 * math.sqrt(jmp) >= q ? ref : downGap2(q, ref2, jmp);
 };
 _
-//: [ffff|f]
-upGap2 = \q, ref, jmp, lgJmp -> {
+//: [fff|f]
+upGap2 = \q, ref, jmp -> {
   ref2 = ref / jmp;
-  return ref2 / math.sqrt(jmp) <= q ? ref : upGap2(q, ref2, jmp, lgJmp);
+  return ref2 / math.sqrt(jmp) <= q ? ref : upGap2(q, ref2, jmp);
 };
 
 /// Returns a new [. isSold, reference, closes array] of one company,
@@ -64,13 +64,13 @@ ref = \Ref, cl, Params -> {
   cl0 = Cls[0];
   if (cl0 <= rf) {
     if (cl < cl0) {
-      return [. true, upGap2(cl, rf, jmp, lgJmp), [cl]];
+      return [. true, upGap2(cl, rf, jmp), [cl]];
     } else if (cl > rf) {
       return [. false, downGap(cl, jmp, lgJmp), [cl]];
     }
   } else {
     if (cl > cl0) {
-      return [. false, downGap2(cl, rf, jmp, lgJmp), [cl]];
+      return [. false, downGap2(cl, rf, jmp), [cl]];
     } else if (cl < rf) {
       return [. true, upGap(cl, jmp, lgJmp), [cl]];
     }
@@ -90,10 +90,10 @@ refs = \:arr Closes, :arr Params -> {
 
   Refs = []/f/;
   for (cl = Cls0)
-    Refs.push(math.pow(jmp, math.round(math.log(cl)/lgJmp, 0) - 1.0) / jmp);
+    Refs.push(math.pow(jmp, math.round(math.log(cl)/lgJmp, 0) - 2.0));
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr PrvCloses = Closes.get(idate - 1);
@@ -105,19 +105,19 @@ refs = \:arr Closes, :arr Params -> {
 
       if (q0 <= ref) {
         if (q < q0) {
-          Refs.set(ico, upGap2(q, ref, jmp, lgJmp));
+          Refs.set(ico, upGap2(q, ref, jmp));
         } else if (q > ref) {
           Refs.set(ico, downGap(q, jmp, lgJmp));
         }
       } else {
         if (q > q0) {
-          Refs.set(ico, downGap2(q, ref, jmp, lgJmp));
+          Refs.set(ico, downGap2(q, ref, jmp));
         } else if (q < ref) {
           Refs.set(ico, upGap(q, jmp, lgJmp));
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };

@@ -7,13 +7,13 @@
 ///   modelId: Model identifier.
 //: [s|[f]]
 paramBases = \modelId -> return switch (modelId) {
-  "APRX": [0.15, 0.005];
-  "APRX2": [0.15, 0.005];
-  "APRX3": [0.15, 0.005];
-  "ME": [5.0, 0.01];
-  "ME2": [5.0, 0.01];
-  "MM": [5.0, 0.01];
-  "MX_MN": [5.0, 0.01];
+  "APRX": [0.10, 0.0025];
+  "APRX2": [0.10, 0.0025];
+  "APRX3": [0.10, 0.0025];
+  "ME": [2.0, 0.03];
+  "ME2": [2.0, 0.03];
+  "MM": [2.0, 0.03];
+  "MX_MN": [2.0, 0.03];
   "QFIJO": [0.05];
   "QMOV": [0.05];
   "SPRS": [0.015];
@@ -28,15 +28,15 @@ paramBases = \modelId -> return switch (modelId) {
 ///   modelId: Model identifier.
 //: [s|[f]]
 paramIncrs = \modelId -> return switch (modelId) {
-  "APRX": [0.01, 0.005];
-  "APRX2": [0.01, 0.005];
-  "APRX3": [0.01, 0.005];
-  "ME": [2.0, 0.005];
-  "ME2": [2.0, 0.005];
-  "MM": [2.0, 0.005];
-  "MX_MN": [2.0, 0.005];
-  "QFIJO": [0.01];
-  "QMOV": [0.01];
+  "APRX": [0.01, 0.0025];
+  "APRX2": [0.01, 0.0025];
+  "APRX3": [0.01, 0.0025];
+  "ME": [1.0, 0.005];
+  "ME2": [1.0, 0.005];
+  "MM": [1.0, 0.005];
+  "MX_MN": [1.0, 0.005];
+  "QFIJO": [0.005];
+  "QMOV": [0.005];
   "SPRS": [0.001];
   "SS_BB": [0.01, 0.004];
   "SSBB0": [0.01];

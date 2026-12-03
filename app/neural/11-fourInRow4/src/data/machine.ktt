@@ -1,0 +1,98 @@
+// Copyright 17-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine to play fourInRow.
+///
+/// A machine contains optionals machines type 'binnet.new(42, 126, 1, 0, 0.8)'
+/// and 'binnet2.new(42, 126, 1, 0, 0.8)'.
+/// Machine imputs are board positions (board.Mch)
+/// Machine output is a value:
+///   0.0 black discs win.
+///   1.0 white discs win.
+///   0.5 result is drawn.
+
+import "libnn/binnet";
+import "libnn/binnet2";
+import "machine1";
+import "machine2";
+import "board";
+
+// Machine fields.
+_
+m1, m2 =;
+
+(machine) [. [(machine1)][(machine2)] ];
+
+/// Create a randomnly machine type machine1.
+//: [ | (machine) ]
+new1 = \ -> return [. [machine1.new()], []/(machine2)/];;
+
+/// Create a randomnly machine type machine1.
+//: [ | (machine) ]
+new2 = \ -> return [. []/(machine1)/, [machine2.new()]];;
+
+/// Returns 'true' if machine is of type machine 1.
+//: [(machine)|b]
+is1 = \m -> return !m[m2];;
+
+/// Returns creation time.
+//: [(machine)|i]
+tm = \m -> return !m[m1] ? m[m2]![machine2.tm] : m[m1]![machine1.tm];;
+
+/// Returns trainCounter.
+//: [(machine)|i]
+trainCounter = \m -> return !m[m1]
+    ? m[m2]![machine2.trainCounter]
+    : m[m1]![machine1.trainCounter]
+  ;;
+
+/// Serializes 'm'.
+//: [ (machine) | s ]
+toJs = \m -> return !m[m1]
+    ? js.wa(["2", machine2.toJs(m[m2]!)])
+    : js.wa(["1", machine1.toJs(m[m1]!)])
+  ;;
+
+/// Restores JSONized 'machine'.
+//: [ s | (machine) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return A[0] == "1"
+    ? [. [machine1.fromJs(A[1])], []/(machine2)/]
+    : [. []/(machine1)/, [machine2.fromJs(A[1])]]
+  ;
+};
+
+/// Returns a movement [0-6]
+//: [ (machine)(board) | i ]
+move = \m, :board b -> return !m[m1]
+    ? machine2.move(m[m2]!, b)
+    : machine1.move(m[m1]!, b)
+  ;;
+
+/// Trains with a game.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is drawn.
+///   isWhite: 'true' if machine plays white discs.
+//: [ (machine)[i]fb | ]
+train = \m, Mvs, eval, isWhite ->
+    if (!m[m1]) machine2.train(m[m2]!, Mvs, eval, isWhite);
+    else machine1.train(m[m1]!, Mvs, eval, isWhite);
+  ;
+
+/// Trains with a game and returns the average of quadratic errors.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         [0.0, 0.0] (black wins), [1.0, 0.0] (white wins) and
+///         [1.0, 1.0] (drawn).
+///   isWhite: 'true' if machine plays white discs.
+//: [ (machine)[i]fb | f]
+train2 = \m, :arr Mvs, eval, isWhite -> return !m[m1]
+    ? machine2.train2(m[m2]!, Mvs, eval, isWhite)
+    : machine1.train2(m[m1]!, Mvs, eval, isWhite)
+  ;;

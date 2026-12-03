@@ -11,6 +11,7 @@ import "db/acc/diariesDb";
 import "db/acc/fxEquityTb";
 import "db/acc/currentFxTb";
 import "db/acc/fxAuctionsTb";
+import "cts";
 
 //: [{s}|s]
 process = \Rq -> {
@@ -20,7 +21,7 @@ process = \Rq -> {
       currentYear = time.year(time.now());
       Anns = []/(ann)/;
       for (y = diariesDb.investorYears()) {
-        if (currentYear - math.stoi(y)! >= 10) continue;
+        if (currentYear - math.stoi(y)! >= cts.keepIncomesYears) continue;
         for (:ann a = diariesDb.investorAnns(y)) {
           :opr op = a.op;
           tp = op.type();

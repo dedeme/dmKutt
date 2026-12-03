@@ -1,0 +1,36 @@
+// Copyright 20-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "extDb/cosTb";
+import "fns";
+
+/// Path ot NICK.tb files.
+nicksPath = "/dm/KtWeb/dmcgi/Market/quotes";
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+  Nks = arr.map(file.dir(nicksPath), \tb -> return tb[:-3];);
+  Nks.sort(\n1, n2 -> return n1 < n2;);
+  :arr Cos = cosTb.read();
+
+  if (Nks.size() != Cos.size()) return [fail.new2(
+    "Wrong numbers of NICKS in " + nicksPath,
+    fns.foundExp(
+      sys.toStr(Cos),
+      "\n(Expected from /dm/KtWeb/dmcgi/Market/cos.tb)\n" + sys.toStr(Cos)
+    )
+  )];
+
+  if (Nks != Cos) return [fail.new2(
+    "Wrong name of NICK in " + nicksPath,
+    fns.foundExp(
+      sys.toStr(Cos),
+      "\n(Expected from /dm/KtWeb/dmcgi/Market/cos.tb)\n" + sys.toStr(Cos)
+    )
+  )];
+
+  return Fails;
+};

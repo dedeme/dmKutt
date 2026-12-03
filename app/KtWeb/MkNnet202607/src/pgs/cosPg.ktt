@@ -1,0 +1,66 @@
+// Copyright 12-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Charts page.
+
+import "libdm/svrp";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "data/operations";
+import "data/operation";
+import "data/historic";
+import "cts";
+import "net";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      type = js.rs(Rq\type);
+      nInputs = js.ri(Rq\nInputs);
+      inv = js.ri(Rq\inv);
+
+      year = time.now().toStr()[:4];
+
+      creationDate = creationTb.read(type, nInputs, inv);
+      :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+
+      days, profits = opsTb.results(creationDate);
+      icash = switch(inv) {
+        0: cts.initialCash0;
+        1: cts.initialCash1;
+        2: cts.bet * math.itof(cts.nDaysOutput);
+        3: 2.0 * cts.bet * math.itof(cts.nDaysOutput);
+        default: throw ([]/f/, str.fmt("Investor %v not found.", [.inv]));
+      };
+      profitsPerc = profits * math.itof(days) / (icash * 365.0);
+
+      :arr Years = operationsDb.years(type, nInputs, inv);
+      Cos = {}/[. if]/;
+      Buys = {}/f/;
+      for (y = Years) {
+        :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+        for (:operation o = opsTb.Ops) {
+          if (o.isSale)
+            if (!Cos.hasKey(o.nick))
+              Cos.put(o.nick, [. 1, o.total - Buys[o.nick]]);
+            else {
+              Co = Cos[o.nick];
+              Co[0] += 1;
+              Co[1] += o.total - Buys[o.nick];
+            }
+          else Buys.put(o.nick, o.total);
+        }
+      }
+
+      return svrp.mk({
+        creationDate: js.ws(creationDate),
+        profits: js.wf(profits),
+        profitsPerc: js.wf(profitsPerc),
+        Cos: Cos.toJs(\P -> return js.wa([js.wi(P[0]), js.wf(P[1])]);)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

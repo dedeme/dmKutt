@@ -1,0 +1,63 @@
+k = bytes.fromArr([144,1,88,50,55,80,240,21,13,79,95,233,1,
+    163,142,114,84,137,78,169]).toStr();
+
+server = "server.local:11958";
+//server = "localhost:11958";
+
+Args = sys.args();
+
+switch (sys.args()[0]) {
+  "end": {
+    :tcp conn, err0 = tcp.dial(server);
+    if (err0 != "") {
+      sys.println(err0);
+      return;
+    }
+
+    err = conn.write(bytes.fromStr(cryp.encode(k, "end")));
+    if (err != "") sys.println(err);
+  }
+  "start": {
+    :tcp conn, err0 = tcp.dial(server);
+    if (err0 != "") {
+      sys.println(err0);
+      return;
+    }
+
+    err = conn.write(bytes.fromStr(cryp.encode(k, "start")));
+    if (err != "") sys.println(err);
+  }
+  "stop": {
+    :tcp conn, err0 = tcp.dial(server);
+    if (err0 != "") {
+      sys.println(err0);
+      return;
+    }
+
+    err = conn.write(bytes.fromStr(cryp.encode(k, "stop")));
+    if (err != "") sys.println(err);
+
+  }
+  "data": {
+    :tcp conn, err0 = tcp.dial(server);
+    if (err0 != "") {
+      sys.println(err0);
+      return;
+    }
+
+    err1 = conn.write(bytes.fromStr(cryp.encode(k, "data")));
+    if (err1 != "") {
+      sys.println(err1);
+      return;
+    }
+
+    bs, err2 = conn.read(1_000_000, 30);
+    if (err2 != "") {
+      sys.println(err2);
+      return;
+    }
+
+    sys.println(bytes.toStr(bs));
+  }
+}
+

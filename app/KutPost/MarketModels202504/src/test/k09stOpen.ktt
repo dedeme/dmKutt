@@ -25,7 +25,7 @@ run = \Rq -> {
   for (:model md = List) {
     Params = simParams.paramBases(md.id);
     Refs = md.refs(qts.Closes, Params);
-    :stRs Rs = strategy.open(md, qts, Refs);
+    :stRs Rs = strategy.open(qts, Refs);
 
     MdRs.put(md.id, dic.toJs({
       ref: arr.reduce(arr.peek(Refs), 0.0, \r, e -> return r + e;),

@@ -1,0 +1,24 @@
+// Copyright 24-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Stocks year annotations.
+
+import "ann";
+
+/// Year type
+(year) [. s[(ann)]];
+
+/// Constructor
+///   y   : Year.
+///   Anns: Year annotations.
+//: [. s[(ann)]]
+mk : y, Anns;
+
+//: [s|(year)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[y]),
+    arr.fromJs(js.ra(A[Anns])[1], ann.fromJs)
+  ];
+};

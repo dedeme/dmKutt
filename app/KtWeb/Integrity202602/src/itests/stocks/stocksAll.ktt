@@ -1,0 +1,92 @@
+// Copyright 24-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "data/year";
+import "data/ann";
+import "mktPfReader";
+import "fns";
+
+/// All tests.
+
+_
+path = "/dm/KtWeb/dmcgi/Stocks/all.tb";
+
+_
+stocks, price =;
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+
+  :arr All = arr.fromJs(file.read(path), year.fromJs);
+  AllPf = {}/[. if]/;
+  y1 = All[0][year.y];
+  for (:year y = All)
+    yPf(Fails, AllPf, y.y != y1, y.Anns);
+  ToRemove = arr.filter(AllPf.keys(), \k -> return (AllPf[k])[stocks] == 0;);
+  for (k = ToRemove) AllPf.remove(k);
+
+  LastPf = {}/[. if]/;
+  yPf(Fails, LastPf, false, All.peek()[year.Anns]);
+  ToRemove2 = arr.filter(LastPf.keys(), \k -> return (LastPf[k])[stocks] == 0;);
+  for (k = ToRemove2) LastPf.remove(k);
+
+  if (AllPf != LastPf)
+    Fails.push(fail.new2(
+      "Stock portfolio",
+      fns.foundExp(
+        "(All) :\n" + sys.toStr(AllPf),
+        "(Last):\n" + sys.toStr(LastPf)
+      )
+    ));
+
+  lastStockDate = arr.peek(All.peek()[year.Anns])[ann.date];
+  MkPf = mktPfReader.run(lastStockDate);
+  if (MkPf != LastPf)
+    Fails.push(fail.new2(
+      "Market vs Stock portfolio",
+      fns.foundExp(
+        "(Market):\n" + sys.toStr(MkPf),
+        "(Stocks):\n" + sys.toStr(LastPf)
+      )
+    ));
+
+  return Fails;
+};
+
+_
+//: [[(fail)]{[.if]}b[(ann)]|]
+yPf = \:arr Fails, :dic Pf, skip0101, Anns -> {
+  for (:ann a = Anns) {
+    if (skip0101 & a.date[-4:] == "0101") continue;
+    nick = a.nick;
+    vOp = Pf.get(nick);
+    if (!vOp) {
+      if (a.isSell) {
+        Fails.push(fail.new("Sell without buy in " + sys.toStr(a)));
+      } else {
+        Pf.put(nick, [. a.stocks, a.price]);
+      }
+    } else {
+      V = vOp!;
+      if (a.isSell) {
+        stks = V[stocks] - a.stocks;
+        if (stks < 0)
+          Fails.push(fail.new2(
+            "Negative stocks in " + sys.toStr(a),
+            str.fmt("In portfolio: %v. Sold: %v", [. V[stocks], a.stocks])
+          ));
+        Pf.put(nick, [. stks, V[price]]);
+      } else {
+        stks = V[stocks] + a.stocks;
+        pr =
+          (math.itof(a.stocks) * a.price + math.itof(V[stocks]) * V[price]) /
+          math.itof(stks)
+        ;
+        Pf.put(nick, [. stks, math.round(pr, 4)]);
+      }
+    }
+  }
+};

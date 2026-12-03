@@ -1,0 +1,22 @@
+// Copyright 27-Jan-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Table with the idenfifier of server with reads current quotes.
+
+import "cts";
+import "data/qsvs";
+_
+//: [|s]
+fpath = \ -> return file.cat(cts.dataPath(), ["currentServer.tb"]);;
+
+/// Initialize table.
+//: [|]
+init = \ -> if (!file.exists(fpath())) write(qsvs.currentServers()[0]);;
+
+/// Read table.
+//: [|s]
+read = \ -> return str.trim(file.read(fpath()));;
+
+/// Write table
+//: [s|]
+write = \svId -> file.write(fpath(), svId);;

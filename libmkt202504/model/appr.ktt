@@ -4,6 +4,8 @@
 /// Approximations model.
 
 import "../model";
+import "../rRefs";
+import "../cts";
 import "doc/apprDoc";
 
 /// Returns a new 'appr' model.
@@ -59,6 +61,7 @@ refs = \:arr Closes, :arr Params -> {
   upStart = 1.0 + start;
   downStart = 1.0 - start;
   incr = Params[1];
+
   :arr Cls0 = Closes[0];
   ndates = Closes.size();
   ncos = Cls0.size();
@@ -67,8 +70,8 @@ refs = \:arr Closes, :arr Params -> {
   Refs = []/f/;
   for (cl = Cls0) Refs.push(cl * downStart);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
 
@@ -92,7 +95,73 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
+};
+
+/// Returns real references.
+///   dateIx : Index of 'Closes' corresponding to the 'rref' date, or -1 if
+///            it is missing.
+///   rref   : Real reference value, or -1.0 if it is missing.
+///   Data   : Ever is empty.
+///   Closes : Company closes.
+///            These closes must be regularized (without -1.0 values).
+///   Params : Parameter values.
+//: [if[f][f][f]|(rRefs)]
+realRefs = \dateIx, rref, :arr Data, Closes, :arr Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  incr = Params[1];
+
+  closesSize = arr.size(Closes);
+
+  dateIxV = [dateIx];
+  rrefV = [rref];
+  if (dateIx == -1) {
+    dateIxV! = 0;
+    rrefV! = Closes[0] * downStart;
+  }
+  dtIx = dateIxV!;
+  rf = rrefV!;
+
+  :arr Refs = arr.new(0.0, closesSize);
+  Refs.setRange(0, Closes, 0, dtIx);
+  Refs[dtIx] = rf;
+
+  cl = Closes[dtIx];
+  isSoldV = [cl < rf ? true : false];
+
+  changeFirstV = [dtIx > cts.realReferenceDateIx ? false : true];
+  for (i = dtIx+1:closesSize) {
+    cl = Closes[i];
+    rf = Refs[i - 1];
+    if (isSoldV!) {
+      if (cl > rf) {
+        isSoldV! = false;
+        Refs[i] = cl * downStart;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          changeFirstV! = false;
+        }
+      } else {
+        Refs[i] = rf - (rf - cl) * incr;
+      }
+    } else {
+      if (cl < rf) {
+        isSoldV! = true;
+        Refs[i] = cl * upStart;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          changeFirstV! = false;
+        }
+      } else {
+        Refs[i] = rf + (cl - rf) * incr;
+      }
+    }
+  }
+  return rRefs.new(Refs, dateIxV!, rrefV!, []);
 };

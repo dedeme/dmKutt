@@ -1,0 +1,52 @@
+// Copyright 11-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions to play.
+
+import "libnn/binnet";
+import "data/board";
+import "data/machine";
+import "db";
+
+/// Makes 4 matchs between 2 machines and returns their final board, moves and
+/// result.
+/// Maches are done with combination of
+///     mWithe        mBlck
+///   improveMove - improveMove
+///   improveMove - Move
+///   Move        - improveMove
+///   Move        - Move
+///
+/// The result returned is:
+///   1.0 -> White (starter player) wins.
+///   0.5 -> Drawn.
+///   0.0 -> Black wins.
+///   mWhite: Starter machine.
+///   wBlack: The other machine.
+///
+//: [ (machine|A)(machine|B) | [. [i]f] ]
+game = \:machine mWhite, :machine mBlack -> {
+  Mvs = []/i/;
+  bV = [board.new()];
+
+  for (i = 0:21) {
+    {
+      :board b = bV!;
+      mv = mWhite.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 1.0];
+      bV! = b1;
+    }
+    {
+      :board b = bV!;
+      mv = mBlack.move(b);
+      Mvs.push(mv);
+      :board b1 = b.move(mv);
+      if (b1.isWinner(mv)) return [. Mvs, 0.0];
+      bV! = b1;
+    }
+  }
+
+  return [. Mvs, 0.5];
+};

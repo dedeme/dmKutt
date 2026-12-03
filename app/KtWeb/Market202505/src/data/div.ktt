@@ -1,0 +1,41 @@
+// Copyright 12-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dividend data.
+
+/// Dividend type
+(div) [. sssfib];
+
+/// Constructor.
+///   co       : Company nick.
+///   discount : Date of discount in format YYYYMMDD.
+///   pay      : Date of pay in format YYYYMMDD.
+///   income   : Gross income per stock.
+///   stocks   : 0 if not expected o generated.
+///   generated: 'true' if there are bin generated.
+//: [. sssfib]
+new : nick, discount, pay, income, stocks, generated;
+
+//: [(div)|s]
+toJs = \o -> return js.wa([
+    js.ws(o[nick]),
+    js.ws(o[discount]),
+    js.ws(o[pay]),
+    js.wf2(o[income], 4),
+    js.wi(o[stocks]),
+    js.wb(o[generated])
+  ]);;
+
+//: [s|(div)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[nick]),
+    js.rs(A[discount]),
+    js.rs(A[pay]),
+    js.rf(A[income]),
+    js.ri(A[stocks]),
+    js.rb(A[generated])
+  ];
+};
+

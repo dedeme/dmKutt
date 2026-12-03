@@ -1,0 +1,80 @@
+// Copyright 21-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libdm/svrp";
+
+/// Application name.
+appName = "MMaket";
+/// Application version.
+version = "202605";
+/// Data version.
+dataVersion = "202605";
+/// Data file.
+//: [|s]
+dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;
+/// Days for geometrical results average
+evalDays = 80;
+/// Number of steps for evaluation
+evalSteps = 20;
+/// Minimum sales to compute results.
+minSales = 5.0;
+
+/// Data base ------------------------------------------------------------------
+
+/// Periods to save data
+//: [|[s]]
+periods = \ -> return ["daily", "weekly", "monthly"];;
+/// Dates in period.
+datesInPeriod = 20;
+
+// External paths --------------------------------------------------------------
+
+/// Directory of historic quotes tables type 'NICK.tb'.
+quotesPath = "/dm/KtWeb/dmcgi/Market/quotes";
+/// Table with companies data.
+cosPath = "/dm/KtWeb/dmcgi/Market/cos.tb";
+/// Diretory of FRMarket fleas.
+fleasPath = "/dm/KtWeb/dmcgi/FRMaket/fleas";
+
+// Simulation parameteres ------------------------------------------------------
+
+/// Simulation bases.
+//: [|{[f]}]
+ParamBases = \ -> return {
+    "APRX": [0.10, 0.0025],
+    "APRX2": [0.10, 0.0025],
+    "APRX3": [0.10, 0.0025],
+    "ME": [2.0, 0.03],
+    "ME2": [2.0, 0.03],
+    "MM": [2.0, 0.03],
+    "MX_MN": [2.0, 0.03],
+    "QFIJO": [0.05],
+    "QMOV": [0.05],
+    "SPRS": [0.015],
+    "SS_BB": [0.15, 0.068],
+    "SSBB0": [0.15],
+    "SSBB2": [0.15, 0.15],
+    "SSQF": [0.15, 0.4]
+  };;
+
+/// Simulation base increments.
+//: [|{[f]}]
+ParamBaseIncs = \ -> return {
+    "APRX": [0.01, 0.0025],
+    "APRX2": [0.01, 0.0025],
+    "APRX3": [0.01, 0.0025],
+    "ME": [1.0, 0.005],
+    "ME2": [1.0, 0.005],
+    "MM": [1.0, 0.005],
+    "MX_MN": [1.0, 0.005],
+    "QFIJO": [0.005],
+    "QMOV": [0.005],
+    "SPRS": [0.001],
+    "SS_BB": [0.01, 0.004],
+    "SSBB0": [0.01],
+    "SSBB2": [0.01, 0.01],
+    "SSQF": [0.01, 0.025]
+  };;
+

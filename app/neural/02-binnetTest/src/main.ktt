@@ -1,0 +1,180 @@
+// Copyright 08-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+import "libnn/countM";
+
+
+//: [ [. iii] | [{[f]}] ]
+itFn = \Gen -> {
+  if (Gen[0] >= Gen[1]) return []/{[f]}/;
+  Gen[0] += 1;
+  inputs = Gen[2];
+  X = arr.new(0.0, inputs);
+  sumV = [0];
+  for (i = 0:inputs) {
+    n0 = math.rnd();
+    n = n0 > 0.5 ? 1.0 : 0.0;
+    if (n > 0.5) sumV! += 1;
+    X[i] = n;
+  }
+  o = sumV! >= inputs / 2 ? 1.0 : 0.0;
+  return [{
+      X,
+      Y: [o]
+    }];
+};
+
+//: [ ii|[! {[f]}] ]
+generator = \samples, inputs -> {
+  return iter.new([. [. 0, samples, inputs], itFn]);
+};
+
+{
+//  :iter it = generator(5, 2);
+//  for (i = it) sys.println(i);
+
+//  nn = binnet.new(2, 4, 1, 1, 0.2);
+//  sys.println(nn.toStr());
+/*
+  {
+    inputs = 20;
+    neurones = 80;
+    learning = 0.8;
+    dataIt = generator(500_000, inputs);
+
+    t0 = time.now();
+    nn = binnet.new(inputs, neurones, 1, 0, learning);
+    nn.trainIt(dataIt, 20_000, true);
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = nn.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+  {
+    inputs = 17;
+    dataIt = generator(2_000_000, inputs);
+
+    t0 = time.now();
+    m = countM.new(inputs);
+    m.trainIt(dataIt, 50_000, true);
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = m.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+
+  {
+    inputs = 15;
+    neurones = 30;
+    learning = 0.8;
+    dataIt = generator(500_000, inputs);
+
+    t0 = time.now();
+    nn = binnet.new(inputs, neurones, 1, 0, learning);
+    nn.trainIt(dataIt, 20_000, true);
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = nn.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+
+  {
+    inputs = 10;
+    dataIt = generator(1000_000, inputs);
+
+    t0 = time.now();
+    nn = countM.new(inputs);
+    qerr = nn.trainIt2(dataIt);
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = nn.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("qerror: %v", [. qerr]));
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+*/
+  {
+    inputs = 10;
+    dataIt = generator(1000_000, inputs);
+
+    t0 = time.now();
+    nn = countM.new(inputs);
+    nn.train2(iter.map(dataIt, \E -> return {
+      X: arr.map(E\X, \n -> return n == 1.0;),
+      Y: [(E\Y)[0] == 1.0]
+    };));
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = nn.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+/*
+  {
+    inputs = 10;
+    dataIt = generator(50_000, inputs);
+
+    t0 = time.now();
+    nn = binnet.new(inputs, inputs * inputs, 1, 1, 0.65);
+    qerr = nn.trainIt2(dataIt);
+    t = time.now() - t0;
+
+    // Test
+    dataIt2 = generator(200_000, inputs);
+
+    sys.println("Predictions:");
+    errV = [0];
+    for (D = dataIt2) {
+      Y = nn.predict(D\X)[0];
+      if (math.round(Y, 0) != math.round((D\Y)[0], 0)) errV! += 1;
+    }
+    sys.println(str.fmt("qerror: %v", [. qerr]));
+    sys.println(str.fmt("Errors: %v", [. errV!]));
+    sys.println(str.fmt("Time: %v", [. t]));
+  }
+*/
+}

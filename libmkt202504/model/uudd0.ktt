@@ -75,8 +75,8 @@ refs = \:arr Closes, :arr Params -> {
   Refs = []/f/;
   for (cl = Cls0) Refs.push(cl * downStart);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr PrvCloses = Closes.get(idate - 1);
@@ -108,7 +108,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };
@@ -116,12 +116,13 @@ refs = \:arr Closes, :arr Params -> {
 /// Returns real references.
 ///   dateIx : Index of 'Closes' corresponding to the 'rref' date, or -1 if
 ///            it is missing.
-///   rref   : Real reference value, or -1.0 if it is missing.
+///   rref   : Real references values, or -1 if it is missing.
+///   Data   : Ever is empty.
 ///   Closes : Company closes.
 ///            These closes must be regularized (without -1.0 values).
 ///   Params : Parameter values.
-//: [if[f][f]|(rRefs)]
-realRefs = \dateIx, rref, Closes, Params -> {
+//: [if[f][f][f]|(rRefs)]
+realRefs = \dateIx, rref, Data, Closes, Params -> {
   start = Params[0];
   upStart = 1.0 + start;
   downStart = 1.0 - start;
@@ -180,6 +181,6 @@ realRefs = \dateIx, rref, Closes, Params -> {
     }
   }
 
-  return rRefs.new(Refs, dateIxV!, rrefV!);
+  return rRefs.new(Refs, dateIxV!, rrefV!, []);
 };
 

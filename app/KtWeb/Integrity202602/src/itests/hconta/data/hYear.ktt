@@ -1,0 +1,27 @@
+// Copyright 26-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Accounting account.
+
+import "hSubgroup";
+import "hAcc";
+import "hSubacc";
+import "diaryEntry";
+
+(hYear) [. [(hSubgroup)][(hAcc)][(hSubacc)][(diaryEntry)]];
+
+/// Constructor.
+//: (hYear)
+new : Subgroups, Accs, Subaccs, Diary;
+
+/// Reads a dictionary of groups.
+//: [s|(hYear)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    hSubgroup.fromJss(A[Subgroups]),
+    hAcc.fromJss(A[Accs]),
+    hSubacc.fromJss(A[Subaccs]),
+    arr.fromJs(A[Diary], diaryEntry.fromJs)
+  ];
+};

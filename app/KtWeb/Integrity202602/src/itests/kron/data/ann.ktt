@@ -1,0 +1,55 @@
+// Copyright 06-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Entry of annotations table.
+
+(ann) [. iiss];
+
+/// Annotation type
+typePERIODIC, typeFIX, typeMANUAL =;
+
+/// id  : Annotation identifier.
+/// type: Type of annotation.
+/// data: JSON array with the following fields:
+///       if type == typePERIODIC: 0 -> Float (time in seconds),
+///                                1 -> Array<Int (Weekday 0[Monday]-6)>
+///       if type == typeFIX: 0 -> Float (time in seconds)
+///       if type == typeMANUAL: No fields.
+/// text: Command to execute.
+//: (ann)
+new : id, type, data, text;
+
+//: [s|(ann)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[id]),
+    js.ri(A[type]),
+    A[data],
+    js.rs(A[text])
+  ];
+};
+
+/// Returns log message if a is expected to be in log, otherwise returns "".
+//: [(ann)|s]
+expectedLog = \Ann -> {
+  if (Ann[type] == typePERIODIC) {
+    Data = js.ra(Ann[data]);
+
+    tm = time.now();
+    wday0 = time.weekday(tm) - 1;
+    wday = wday0 == -1 ? 6 : wday0; // Compatible with (Data[1])
+
+    if (arr.any(js.ra(Data[1]), \wd -> return js.ri(wd) == wday;)) {
+      t0 = math.ftoi(js.rf(Data[0]) * 1000.0);
+      cmdTm = time.new(
+        time.day(tm), time.month(tm), time.year(tm),
+        time.hour(t0), time.minute(t0), 0
+      );
+      cmdTm2 = cmdTm + 240000; // cmdTm + 4 minutes
+
+      if (tm > cmdTm2) return "Executed:\n" + Ann[text];
+    }
+  }
+  return "";
+};

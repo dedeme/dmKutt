@@ -4,6 +4,8 @@
 /// Mix 'uudd0 - qfix'  model.
 
 import "../model";
+import "../rRefs";
+import "../cts";
 import "doc/uuqfDoc";
 
 /// Returns a new 'uufq' model.
@@ -128,8 +130,8 @@ refs = \:arr Closes, :arr Params -> {
     TopQs.push(cl * (1.0 + upGap) / 2.0);
   }
 
-  RefQs2 = RefQs.copy();
-  AllRefs = arr.new(RefQs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(RefQs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr PrvCloses = Closes.get(idate - 1);
@@ -151,8 +153,7 @@ refs = \:arr Closes, :arr Params -> {
           TopQs.set(ico,c * (1.0 + upGap) / 2.0);
           Refs.set(ico,rQ);
         } else {
-          dif = c - prvC;
-          rfU0 = rfU * (prvC + dif) / prvC;
+          rfU0 = rfU * c / prvC;
           rfU2 = rfU < rfU0 ? rfU : rfU0;
           RefUs.set(ico,rfU2);
 
@@ -168,7 +169,7 @@ refs = \:arr Closes, :arr Params -> {
           RefQs.set(ico,newRfQ);
           TopQs.set(ico,topQV!);
 
-          Refs.set(ico,rfU2 < newRfQ ? rfU2 : newRfQ);
+          Refs.set(ico, rfU2 < newRfQ ? rfU2 : newRfQ);
         }
       } else {
         if (c < rfU | c < rfQ) {
@@ -179,8 +180,7 @@ refs = \:arr Closes, :arr Params -> {
           TopQs.set(ico,(c + c / upGap) / 2.0);
           Refs.set(ico,rQ);
         } else {
-          dif = c - prvC;
-          rfU0 = rfU * (prvC + dif) / prvC;
+          rfU0 = rfU * c / prvC;
           rfU2 = rfU > rfU0 ? rfU : rfU0;
           RefUs.set(ico,rfU2);
 
@@ -196,11 +196,142 @@ refs = \:arr Closes, :arr Params -> {
           RefQs.set(ico, newRfQ);
           TopQs.set(ico, topQV!);
 
-          Refs.set(ico,rfU2 > newRfQ ? rfU2 : newRfQ);
+          Refs.set(ico, rfU2 > newRfQ ? rfU2 : newRfQ);
         }
       }
     }
-    AllRefs.set(idate, Refs);
+    AllRefs.push(Refs);
   }
   return AllRefs;
 };
+
+
+/// Returns real references.
+///   dateIx : Index of 'Closes' corresponding to the 'rref' date, or -1 if
+///            it is missing.
+///   rref   : Real reference value, or -1.0 if it is missing.
+///   Data   : Withe three values:
+///            [0] -> 'up-up, down-down' reference.
+///            [1] -> 'fix' current reference.
+///            [2] -> 'fix' top reference.
+///   Closes : Company closes.
+///            These closes must be regularized (without -1.0 values).
+///   Params : Parameter values.
+//: [if[f][f][f]|(rRefs)]
+realRefs = \dateIx, rref, :arr Data, Closes, :arr Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  gap = Params[0] * Params[1];
+  upGap = 1.0 + gap;
+
+  closesSize = arr.size(Closes);
+
+  dateIxV = [dateIx];
+  rrefV = [rref];
+  if (dateIx == -1) {
+    cl = Closes[0];
+    dateIxV! = 0;
+    rrefV! = cl * downStart;
+    Data.push(cl * downStart);
+    Data.push(cl / upGap);
+    Data.push(cl * (1.0 + upGap) / 2.0);
+  }
+  dtIx = dateIxV!;
+  rf = rrefV!;
+  rfUV = [Data[0]];
+  rfQV = [Data[1]];
+  topQV = [Data[2]];
+
+  :arr Refs = arr.new(0.0, closesSize);
+  Refs.setRange(0, Closes, 0, dtIx);
+  Refs[dtIx] = rf;
+
+  cl = Closes[dtIx];
+  isSoldV = [rf > cl ? true : false];
+
+  changeFirstV = [dtIx > cts.realReferenceDateIx ? false : true];
+  for (i = dtIx+1:closesSize) {
+    c = Closes[i];
+    prvC = Closes[i - 1];
+    rfU = rfUV!;
+    rfQ = rfQV!;
+    topQ = topQV!;
+    if (isSoldV!) {
+      if (c > rfU | c > rfQ) {
+        isSoldV! = false;
+        rfUV! = c * downStart;
+        rQ = c / upGap;
+        rfQV! = rQ;
+        topQV! = c * (1.0 + upGap) / 2.0;
+        Refs[i] = rQ;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          Data[0] = rfUV!;
+          Data[1] = rfQV!;
+          Data[2] = topQV!;
+          changeFirstV! = false;
+        }
+      } else {
+        dif = c - prvC;
+        rfU0 = rfU * (prvC + dif) / prvC;
+        rfU2 = rfU < rfU0 ? rfU : rfU0;
+        rfUV! = rfU2;
+
+        rfQ2V = [. rfQ];
+        topQ2V = [. topQ];
+        while (c < topQ2V!) {
+          r0 = rfQ2V! / upGap;
+          rfQ2V! = r0;
+          r = r0 / upGap;
+          topQ2V! = (r + r / upGap) / 2.0;
+        }
+        newRfQ = rfQ2V!;
+        rfQV! = newRfQ;
+        topQV! = topQ2V!;
+
+        Refs[i] = rfU2 < newRfQ ? rfU2 : newRfQ;
+      }
+    } else {
+      if (c < rfU | c < rfQ) {
+        isSoldV! = true;
+        rfUV! = c * upStart;
+        rQ = c * upGap;
+        rfQV! = rQ;
+        topQV! = (c + c / upGap) / 2.0;
+        Refs[i] = rQ;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          Data[0] = rfUV!;
+          Data[1] = rfQV!;
+          Data[2] = topQV!;
+          changeFirstV! = false;
+        }
+      } else {
+        dif = c - prvC;
+        rfU0 = rfU * (prvC + dif) / prvC;
+        rfU2 = rfU > rfU0 ? rfU : rfU0;
+        rfUV! = rfU2;
+
+        rfQ2V = [. rfQ];
+        topQ2V = [. topQ];
+        while (c > topQ2V!) {
+          r0 = rfQ2V! * upGap;
+          rfQ2V! = r0;
+          r = r0 * upGap;
+          topQ2V! = r * (1.0 + upGap) / 2.0;
+        }
+        newRfQ = rfQ2V!;
+        rfQV! = newRfQ;
+        topQV! = topQ2V!;
+
+        Refs[i] = rfU2 > newRfQ ? rfU2 : newRfQ;
+      }
+    }
+  }
+
+  return rRefs.new(Refs, dateIxV!, rrefV!, Data);
+};
+

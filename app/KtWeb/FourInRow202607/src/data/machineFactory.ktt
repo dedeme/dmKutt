@@ -1,0 +1,125 @@
+// Copyright 10-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine factory.
+/// Every machine must be registered in this module. For that:
+///   - Add its type to types enumeration.
+///   - Add to new machine module the function 'isJs(s)' that returns 'true'
+///     if 's' is a JSONization of it.
+///   - Add its constructor to 'machineFactory.new'.
+
+import "data/machine";
+import "data/machine0";
+import "data/machine1";
+import "libnn/binnet";
+import "db";
+import "cts";
+
+(machineFactory|A) [. s(machine|A)];
+
+/// Returns machine types list.
+//: [|[s]]
+types = \ -> return [
+    "(machine0)", "(machine1)"
+  ];;
+
+/// Constructor.
+//: (machineFactory|A)
+new : type, mch;
+
+/// Constructor.
+//: [(machine0)|(machineFactory|A)]
+new0 = \:machine0 m -> return [. sys.type(m), m.toMachine()];;
+
+/// Constructor.
+//: [(machine1)|(machineFactory|A)]
+new1 = \:machine1 m -> return [. sys.type(m), m.toMachine()];;
+
+/// Creates a hydrid machine from mf1 and mf2.
+///   mf1 : Machine.
+///   mf2 : Machine.
+//: [ (machineFactory|A)(machineFactory|A) | (machineFactory|A)]
+mix = \:machineFactory mf1, :machineFactory mf2 -> {
+  if (mf1[type] != mf2[type])
+    throw str.fmt(
+        "Types are different (%v / %v)", [. mf1[type], mf2[type]]
+      );
+
+  :machineFactory mfN = switch(mf1[type]) {
+      "(machine0)": new0(machine0.new());
+      "(machine1)": new1(machine1.new());
+      default: throw (
+          []/(machineFactory|A)/,
+          str.fmt("Type '%v' is can no be mixed.", [. mf1[type]])
+        );
+    };
+  :binnet b1 = machine.mbinnet(toMachine(mf1))!;
+  :binnet b2 = machine.mbinnet(toMachine(mf2))!;
+  :binnet bN = machine.mbinnet(toMachine(mfN))!;
+
+  for (i = 0:arr.size(bN.WBs)) {
+    WBN = bN.WBs[i];
+    for (j = 0:arr.size(WBN[0])) {
+      if (math.rndi(2) == 0) {
+        WBN[0][j] = b1.WBs[i][0][j];
+        bN.WBs[i][1][j] = b1.WBs[i][1][j];
+      } else {
+        WBN[0][j] = b2.WBs[i][0][j];
+        bN.WBs[i][1][j] = b2.WBs[i][1][j];
+      }
+    }
+  }
+
+  return mfN;
+};
+
+/// Returns a new machineFactory of type of 'mf'.
+//: [ (machineFactory|A)[(binnet)] | (machineFactory|A) ]
+newAs = \mf, :arr Subs -> return switch (mf.type) {
+    "(machine0)": new0(machine0.new());
+    "(machine1)": new1(machine1.new());
+    default: throw (
+        []/(machineFactory|A)/,
+        str.fmt("Machine '%v' not found.", [. mf.type])
+      );
+  };;
+
+/// Serializes 'mf'.
+//: [ (machineFactory|A) | s ]
+toJs = \mf -> return js.wa([
+    js.ws(mf[type]),
+    machine.toJs(mf[mch])
+  ]);;
+
+/// Returns JSONized machine.
+//: [s|(machineFactory|A)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return switch (js.rs(A[0])) {
+      "(machine0)": new0(machine0.fromJs(A[1]));
+      "(machine1)": new1(machine1.fromJs(A[1]));
+      default: throw (
+          []/(machineFactory|A)/,
+          str.fmt("'%v' is not a machine JSONization.", [. j])
+        );
+    };
+};
+
+/// Converter
+//: [(machineFactory|A)|(machine|A)]
+toMachine = \mf -> return mf[mch];;
+
+/// Converter
+//: [(machineFactory|A)|[(machine0)]]
+toMachine0 = \mf -> return mf[type] == "(machine0)"
+    ? [machine0.fromJs(machine.toJs(mf[mch]))]
+    : []/(machine0)/
+;;
+
+/// Converter
+//: [(machineFactory|A)|[(machine1)]]
+toMachine1 = \mf -> return mf[type] == "(machine1)"
+    ? [machine1.fromJs(machine.toJs(mf[mch]))]
+    : []/(machine1)/
+;;
+

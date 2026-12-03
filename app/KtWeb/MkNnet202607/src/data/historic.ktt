@@ -1,0 +1,34 @@
+// Copyright 14-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Entry of historic page table.
+
+(historic) [. bssifffff];
+
+/// Constructor.
+///   isSale          :
+///   date            :
+///   nick            :
+///   stocks          :
+///   price           :
+///   total           : Broker total ammount.
+///   profits         :
+///   profitsRatio    :
+///   profitsYearRatio:
+//: (historic)
+new : isSale, date, nick, stocks, price, total,
+      profits, profitsRatio, profitsYearRatio;
+
+/// JSON serialization.
+//: [(historic)|s]
+toJs = \e -> return js.wa([
+    js.wb(e[isSale]),
+    js.ws(e[date]),
+    js.ws(e[nick]),
+    js.wi(e[stocks]),
+    js.wf(e[price]),
+    js.wf(e[total]),
+    js.wf(e[profits]),
+    js.wf(e[profitsRatio]),
+    js.wf(e[profitsYearRatio])
+  ]);;

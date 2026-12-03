@@ -1,0 +1,29 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Regiter of current journey-session.
+
+(jseason) [. ii];
+
+/// Constructor.
+///   journey: Journey index.
+///   season : Season index.
+//: (jseason)
+new : journey, season;
+
+/// Serializes 'j'.
+//: [ (jseason) | s ]
+toJs = \j -> return js.wa([
+    js.wi(j[journey]),
+    js.wi(j[season])
+  ]);;
+
+/// Restores JSONized 'jseason'.
+//: [ s | (jseason) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[journey]),
+    js.ri(A[season])
+  ];
+};

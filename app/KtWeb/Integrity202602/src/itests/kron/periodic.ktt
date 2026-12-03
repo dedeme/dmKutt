@@ -1,0 +1,54 @@
+// Copyright 06-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "data/ann";
+import "fns";
+
+_
+annPath = "/dm/KtWeb/dmcgi/Kron/anns.tb";
+_
+logPath = "/dm/KtWeb/dmcgi/Kron/log.tb";
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Fails = []/(fail)/;
+
+  now = time.toIso(time.now());
+  A = js.ra(file.read(logPath));
+  LogEntries = arr.map(
+    arr.filter(
+      arr.map(A, \j -> {
+        A2 = js.ra(j);
+        return [. js.rb(A2[0]), js.rs(A2[1])[:10], js.rs(A2[2])];
+      }),
+      \E -> return !E[0] & E[1] == now;
+    ),
+    \E -> return E[2];
+  );
+
+  AnnEntries = arr.filter(
+    arr.map(
+      arr.fromJs(file.read(annPath), ann.fromJs),
+      \:ann a -> return a.expectedLog();
+    ),
+    \msg -> return msg != "";
+  );
+
+  if (LogEntries.size() != AnnEntries.size())
+    return [fail.new2(
+      "Number of entries from 'log.tb' and 'ann.tb' does not match",
+      fns.foundExp(
+        "(ann.tb) " + sys.toStr(AnnEntries.size()),
+        "(log.tb) " + sys.toStr(LogEntries.size())
+      )
+    )];
+
+  for (e = AnnEntries) if (!LogEntries.any(\e2 -> return e2 == e;))
+    Fails.push(fail.new("'ann.tb' entry:\n\n" + e + "\n\nnot found in 'log.tb'"));
+  for (e = LogEntries) if (!AnnEntries.any(\e2 -> return e2 == e;))
+    Fails.push(fail.new("'log.tb' entry:\n\n" + e + "\n\nnot found in 'ann.tb'"));
+
+  return Fails;
+};

@@ -1,0 +1,173 @@
+// Copyright 22-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Daily data from BYM.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/dailyQ";
+
+_
+url =
+  "https://www.tradingview-widget.com/embed-widget/market-quotes/elespanolcom/?locale=es#%7B%22width%22%3A%22100%25%22%2C%22height%22%3A1370%2C%22colorTheme%22%3A%22light%22%2C%22isTransparent%22%3Atrue%2C%22symbolsGroups%22%3A%5B%7B%22name%22%3A%22%C3%8Dndices%22%2C%22originalName%22%3A%22%C3%8Dndices%22%2C%22symbols%22%3A%5B%7B%22name%22%3A%22BME%3AANA%22%2C%22displayName%22%3A%22ACCIONA%22%7D%2C%7B%22name%22%3A%22BME%3AACX%22%2C%22displayName%22%3A%22ACERINOX%22%7D%2C%7B%22name%22%3A%22BME%3AACS%22%2C%22displayName%22%3A%22ACS%22%7D%2C%7B%22name%22%3A%22BME%3AAENA%22%2C%22displayName%22%3A%22AENA%22%7D%2C%7B%22name%22%3A%22BME%3AAMS%22%2C%22displayName%22%3A%22AMADEUS%22%7D%2C%7B%22name%22%3A%22BME%3AMTS%22%2C%22displayName%22%3A%22ARCELOR%20MITTAL%22%7D%2C%7B%22name%22%3A%22BME%3ASAB%22%2C%22displayName%22%3A%22BANCO%20SABADELL%22%7D%2C%7B%22name%22%3A%22BME%3ASAN%22%2C%22displayName%22%3A%22BANCO%20SANTANDER%22%7D%2C%7B%22name%22%3A%22BME%3ABKT%22%2C%22displayName%22%3A%22BANKINTER%22%7D%2C%7B%22name%22%3A%22BME%3ABBVA%22%2C%22displayName%22%3A%22BBVA%22%7D%2C%7B%22name%22%3A%22BME%3ACABK%22%2C%22displayName%22%3A%22CAIXABANK%22%7D%2C%7B%22name%22%3A%22BME%3ACLNX%22%2C%22displayName%22%3A%22CELLNEX%22%7D%2C%7B%22name%22%3A%22BME%3ACIE%22%2C%22displayName%22%3A%22CIE%20Automotive%22%7D%2C%7B%22name%22%3A%22BME%3AENG%22%2C%22displayName%22%3A%22Enag%C3%A1s%22%7D%2C%7B%22name%22%3A%22BME%3AENC%22%2C%22displayName%22%3A%22ENCE%22%7D%2C%7B%22name%22%3A%22BME%3AELE%22%2C%22displayName%22%3A%22ENDESA%22%7D%2C%7B%22name%22%3A%22BME%3AFER%22%2C%22displayName%22%3A%22FERROVIAL%22%7D%2C%7B%22name%22%3A%22BME%3AGRF%22%2C%22displayName%22%3A%22Grifols%20A%22%7D%2C%7B%22name%22%3A%22BME%3AIAG%22%2C%22displayName%22%3A%22IAG%22%7D%2C%7B%22name%22%3A%22BME%3AIBE%22%2C%22displayName%22%3A%22IBERDROLA%22%7D%2C%7B%22name%22%3A%22BME%3AITX%22%2C%22displayName%22%3A%22INDITEX%22%7D%2C%7B%22name%22%3A%22BME%3AIDR%22%2C%22displayName%22%3A%22INDRA%22%7D%2C%7B%22name%22%3A%22BME%3ACOL%22%2C%22displayName%22%3A%22Inmobiliaria%20Colonial%22%7D%2C%7B%22name%22%3A%22BME%3AMAP%22%2C%22displayName%22%3A%22MAPFRE%22%7D%2C%7B%22name%22%3A%22BME%3AMEL%22%2C%22displayName%22%3A%22Meli%C3%A1%20Hotels%22%7D%2C%7B%22name%22%3A%22BME%3AMRL%22%2C%22displayName%22%3A%22Merlin%20Properties%22%7D%2C%7B%22name%22%3A%22BME%3ANTGY%22%2C%22displayName%22%3A%22NATURGY%22%7D%2C%7B%22name%22%3A%22BME%3ARED%22%2C%22displayName%22%3A%22REE%22%7D%2C%7B%22name%22%3A%22BME%3AREP%22%2C%22displayName%22%3A%22REPSOL%22%7D%2C%7B%22name%22%3A%22BME%3ATEF%22%2C%22displayName%22%3A%22Telef%C3%B3nica%22%7D%2C%7B%22name%22%3A%22BME%3AVIS%22%2C%22displayName%22%3A%22VISCOFAN%22%7D%2C%7B%22name%22%3A%22BME%3AADZ%22%2C%22displayName%22%3A%22Adolfo%20Dom%C3%ADnguez%22%7D%2C%7B%22name%22%3A%22BME%3AAEDAS%22%2C%22displayName%22%3A%22Aedas%20Homes%22%7D%2C%7B%22name%22%3A%22BME%3AAIR%22%2C%22displayName%22%3A%22Airbus%20Br%22%7D%2C%7B%22name%22%3A%22BME%3AAI%22%2C%22displayName%22%3A%22Airtificial%22%7D%2C%7B%22name%22%3A%22BME%3AALNT%22%2C%22displayName%22%3A%22Alantra%22%7D%2C%7B%22name%22%3A%22BME%3AALM%22%2C%22displayName%22%3A%22Almirall%22%7D%2C%7B%22name%22%3A%22BME%3AAMP%22%2C%22displayName%22%3A%22Amper%22%7D%2C%7B%22name%22%3A%22BME%3AEAT%22%2C%22displayName%22%3A%22AmRest%22%7D%2C%7B%22name%22%3A%22BME%3AAPAM%22%2C%22displayName%22%3A%22Aperam%22%7D%2C%7B%22name%22%3A%22BME%3AAPPS%22%2C%22displayName%22%3A%22Applus%22%7D%2C%7B%22name%22%3A%22BME%3AARM%22%2C%22displayName%22%3A%22Arima%22%7D%2C%7B%22name%22%3A%22BME%3AA3M%22%2C%22displayName%22%3A%22Atresmedia%22%7D%2C%7B%22name%22%3A%22BME%3AADX%22%2C%22displayName%22%3A%22Audax%22%7D%2C%7B%22name%22%3A%22BME%3AAZK%22%2C%22displayName%22%3A%22Azkoyen%22%7D%2C%7B%22name%22%3A%22BME%3ABKY%22%2C%22displayName%22%3A%22Berkeley%20Energ%C3%ADa%22%7D%2C%7B%22name%22%3A%22BME%3ARIO%22%2C%22displayName%22%3A%22Bodegas%20Riojanas%22%7D%2C%7B%22name%22%3A%22BME%3ABAIN%22%2C%22displayName%22%3A%22Borges%22%7D%2C%7B%22name%22%3A%22BME%3ACAF%22%2C%22displayName%22%3A%22CAF%22%7D%2C%7B%22name%22%3A%22BME%3AGCO%22%2C%22displayName%22%3A%22Catalana%20Occidente%22%7D%2C%7B%22name%22%3A%22BME%3ACEV%22%2C%22displayName%22%3A%22CEVASA%22%7D%2C%7B%22name%22%3A%22BME%3ACBAV%22%2C%22displayName%22%3A%22Cl%C3%ADnica%20Baviera%22%7D%2C%7B%22name%22%3A%22BME%3ACCEP%22%2C%22displayName%22%3A%22Coca-cola%20European%20Partners%22%7D%2C%7B%22name%22%3A%22BME%3AALB%22%2C%22displayName%22%3A%22Corporaci%C3%B3n%20financiera%20alba%22%7D%2C%7B%22name%22%3A%22BME%3AOLE%22%2C%22displayName%22%3A%22Deoleo%22%7D%2C%7B%22name%22%3A%22BME%3ADIA%22%2C%22displayName%22%3A%22DIA%22%7D%2C%7B%22name%22%3A%22BME%3AMDF%22%2C%22displayName%22%3A%22Duro%20Felguera%22%7D%2C%7B%22name%22%3A%22BME%3AEBRO%22%2C%22displayName%22%3A%22Ebro%20Foods%22%7D%2C%7B%22name%22%3A%22BME%3AEDR%22%2C%22displayName%22%3A%22eDreams%20ODIGEO%22%7D%2C%7B%22name%22%3A%22BME%3AENO%22%2C%22displayName%22%3A%22Elecnor%22%7D%2C%7B%22name%22%3A%22BME%3AECR%22%2C%22displayName%22%3A%22Ercros%22%7D%2C%7B%22name%22%3A%22BME%3AFAE%22%2C%22displayName%22%3A%22Faes%20Farma%22%7D%2C%7B%22name%22%3A%22BME%3AFCC%22%2C%22displayName%22%3A%22FCC%22%7D%2C%7B%22name%22%3A%22BME%3AFDR%22%2C%22displayName%22%3A%22Fluidra%22%7D%2C%7B%22name%22%3A%22BME%3AGAM%22%2C%22displayName%22%3A%22GAM%22%7D%2C%7B%22name%22%3A%22BME%3AGEST%22%2C%22displayName%22%3A%22Gestamp%22%7D%2C%7B%22name%22%3A%22BME%3ADOM%22%2C%22displayName%22%3A%22Global%20Dominion%22%7D%2C%7B%22name%22%3A%22BME%3AGRF.P%22%2C%22displayName%22%3A%22Grifols%20B%22%7D%2C%7B%22name%22%3A%22BME%3AEZE%22%2C%22displayName%22%3A%22Grupo%20Ezentis%22%7D%2C%7B%22name%22%3A%22BME%3AISUR%22%2C%22displayName%22%3A%22Grupo%20Insur%22%7D%2C%7B%22name%22%3A%22BME%3AGSJ%22%2C%22displayName%22%3A%22Grupo%20San%20Jos%C3%A9%22%7D%2C%7B%22name%22%3A%22BME%3AIBG%22%2C%22displayName%22%3A%22Iberpapel%22%7D%2C%7B%22name%22%3A%22BME%3AROVI%22%2C%22displayName%22%3A%22Laboratorios%20Rovi%22%7D%2C%7B%22name%22%3A%22BME%3ALRE%22%2C%22displayName%22%3A%22Lar%20Espa%C3%B1a%22%7D%2C%7B%22name%22%3A%22BME%3ALGT%22%2C%22displayName%22%3A%22Lingotes%20Especiales%22%7D%2C%7B%22name%22%3A%22BME%3ALOG%22%2C%22displayName%22%3A%22Logista%22%7D%2C%7B%22name%22%3A%22BME%3AMVC%22%2C%22displayName%22%3A%22Metrovacesa%22%7D%2C%7B%22name%22%3A%22BME%3AMCM%22%2C%22displayName%22%3A%22Miquel%20y%20Costas%22%7D%2C%7B%22name%22%3A%22BME%3AMTB%22%2C%22displayName%22%3A%22Montebalito%22%7D%2C%7B%22name%22%3A%22BME%3ANTH%22%2C%22displayName%22%3A%22Naturhouse%22%7D%2C%7B%22name%22%3A%22BME%3AHOME%22%2C%22displayName%22%3A%22Neinor%20Homes%22%7D%2C%7B%22name%22%3A%22BME%3ANXT%22%2C%22displayName%22%3A%22Nextil%22%7D%2C%7B%22name%22%3A%22BME%3ANHH%22%2C%22displayName%22%3A%22NH%20Hoteles%22%7D%2C%7B%22name%22%3A%22BME%3ANEA%22%2C%22displayName%22%3A%22Nicol%C3%A1s%20Correa%22%7D%2C%7B%22name%22%3A%22BME%3ANYE%22%2C%22displayName%22%3A%22Nyesa%20Valores%22%7D%2C%7B%22name%22%3A%22BME%3AOHLA%22%2C%22displayName%22%3A%22OHLA%22%7D%2C%7B%22name%22%3A%22BME%3AORY%22%2C%22displayName%22%3A%22Oryzon%20Genomics%22%7D%2C%7B%22name%22%3A%22BME%3APVA%22%2C%22displayName%22%3A%22Pescanova%22%7D%2C%7B%22name%22%3A%22BME%3APHM%22%2C%22displayName%22%3A%22PHARMAMAR%22%7D%2C%7B%22name%22%3A%22BME%3APRM%22%2C%22displayName%22%3A%22Prim%22%7D%2C%7B%22name%22%3A%22BME%3APRS%22%2C%22displayName%22%3A%22PRISA%22%7D%2C%7B%22name%22%3A%22BME%3APSG%22%2C%22displayName%22%3A%22Prosegur%22%7D%2C%7B%22name%22%3A%22BME%3ACASH%22%2C%22displayName%22%3A%22Prosegur%20Cash%22%7D%2C%7B%22name%22%3A%22BME%3ARLIA%22%2C%22displayName%22%3A%22Realia%22%7D%2C%7B%22name%22%3A%22BME%3AR4%22%2C%22displayName%22%3A%22Renta%204%22%7D%2C%7B%22name%22%3A%22BME%3AREN%22%2C%22displayName%22%3A%22Renta%20Corporaci%C3%B3n%22%7D%2C%7B%22name%22%3A%22BME%3ASCYR%22%2C%22displayName%22%3A%22Sacyr%22%7D%2C%7B%22name%22%3A%22BME%3ASLR%22%2C%22displayName%22%3A%22Solaria%22%7D%2C%7B%22name%22%3A%22BME%3ATLGO%22%2C%22displayName%22%3A%22Talgo%22%7D%2C%7B%22name%22%3A%22BME%3ATRE%22%2C%22displayName%22%3A%22T%C3%A9cnicas%20Reunidas%22%7D%2C%7B%22name%22%3A%22BME%3ATUB%22%2C%22displayName%22%3A%22Tubacex%22%7D%2C%7B%22name%22%3A%22BME%3ATRG%22%2C%22displayName%22%3A%22Tubos%20Reunidos%22%7D%2C%7B%22name%22%3A%22BME%3AUNI%22%2C%22displayName%22%3A%22UNICAJA%22%7D%2C%7B%22name%22%3A%22BME%3AUBS%22%2C%22displayName%22%3A%22Urbas%22%7D%2C%7B%22name%22%3A%22BME%3AVID%22%2C%22displayName%22%3A%22Vidrala%22%7D%2C%7B%22name%22%3A%22BME%3AVOC%22%2C%22displayName%22%3A%22Vocento%22%7D%2C%7B%22name%22%3A%22BME%3AGRE%22%2C%22displayName%22%3A%22GRENERGY%22%7D%2C%7B%22name%22%3A%22BME%3AISUR%22%2C%22displayName%22%3A%22INMOBILIARIA%20DEL%20SUR%22%7D%2C%7B%22name%22%3A%22BME%3ADOM%22%2C%22displayName%22%3A%22GLOBAL%20DOMINION%20ACCES%22%7D%2C%7B%22name%22%3A%22BME%3ASOL%22%2C%22displayName%22%3A%22SOLTEC%22%7D%2C%7B%22name%22%3A%22BME%3ALDA%22%2C%22displayName%22%3A%22LINEA%20DIRECTA%22%7D%2C%7B%22name%22%3A%22BME%3AANE%22%2C%22displayName%22%3A%22CORPORACI%C3%93N%20ACCIONA%20ENERG%C3%8DA%22%7D%2C%7B%22name%22%3A%22BME%3ADESA%22%2C%22displayName%22%3A%22DESA%22%7D%2C%7B%22name%22%3A%22BME%3AOPD%22%2C%22displayName%22%3A%22OPDENERGY%22%7D%2C%7B%22name%22%3A%22BME%3AATRY%22%2C%22displayName%22%3A%22ATRYS%20HEALTH%2C%20S.A.%22%7D%2C%7B%22name%22%3A%22BME%3ACAM%22%2C%22displayName%22%3A%22CUOTAS%20PARTICIPATIVAS%20DE%20CAJA%20DE%20AHORROS%20DEL%20%22%7D%2C%7B%22name%22%3A%22BME%3ACLEO%22%2C%22displayName%22%3A%22COMPANIA%20LEVANTINA%20EDIFICACION%20DE%20OBRAS%20PUBLI%22%7D%2C%7B%22name%22%3A%22BME%3AENER%22%2C%22displayName%22%3A%22ECOENER%22%7D%2C%7B%22name%22%3A%22BME%3AMFEA%22%2C%22displayName%22%3A%22MFE-MEDIAFOREUROPE%22%7D%2C%7B%22name%22%3A%22BME%3ASQRL%22%2C%22displayName%22%3A%22SQUIRREL%20MEDIA%22%7D%2C%7B%22name%22%3A%22BME%3APUIG%22%2C%22displayName%22%3A%22PUIG%20BRANDS%22%7D%2C%7B%22name%22%3A%22BME%3AHBX%22%2C%22displayName%22%3A%22HBX%20Group%20International%22%7D%5D%7D%5D%2C%22largeChartUrl%22%3A%22https%3A%2F%2Fwww.elespanol.com%2Finvertia%2Fmercados%2Fsrv%2Fto%2F%22%2C%22utm_source%22%3A%22www.elespanol.com%22%2C%22utm_medium%22%3A%22widget_new%22%2C%22utm_campaign%22%3A%22market-quotes%22%2C%22page-uri%22%3A%22www.elespanol.com%2Finvertia%2Fmercados%2Findices%2Fmercado-continuo%2F%22%7D";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), dailyQ.awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.elesp(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [|[. [[. [(dailyQ)][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.elesp(url);
+  if (err != "") return [. []/[. [(dailyQ)][s]]/, err];
+  :str html = htmlOp!;
+
+  start = html.indexFrom(">Anterior<", 0);
+  if (start == -1)
+    return [. []/[. [(dailyQ)][s]]/, "Page start '>Anterior<' not found"];
+  end = html.indexFrom('"copyright"', start);
+  if (end == -1)
+    return [. []/[. [(dailyQ)][s]]/, "Page end '\"copyright\"' not found"];
+
+  Qs = []/(dailyQ)/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("BME%3A", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("symbol-prev-close", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      if (trEndV! == -1) Ws.push("End of row 'symbol-prev-close' not found");
+      break;
+    }
+
+    // CODE
+
+    codeStart = trStart + 6;
+    codeEnd = html.indexFrom('"', codeStart);
+    if (codeEnd == -1 | codeEnd > trEndV!) {
+      Ws.push("Code end '\"' not found");
+      continue;
+    }
+    code = html[codeStart:codeEnd];
+
+    // CLOSE
+
+    closeStart0 = html.indexFrom("symbol-last", codeEnd);
+    if (closeStart0 == -1 | closeStart0 > trEndV!) {
+      Ws.push(code + ": Close 'symbol-last' not found");
+      continue;
+    }
+    closeStart = html.indexFrom(">", closeStart0 + 10);
+    if (closeStart == -1 | closeStart > trEndV!) {
+      Ws.push(code + ": Close start '>' not found");
+      continue;
+    }
+    closeEnd = html.indexFrom("<", closeStart + 1);
+    if (closeEnd == -1 | closeEnd > trEndV!) {
+      Ws.push(code + ": Close end '<' not found");
+      continue;
+    }
+    closeS = html[closeStart + 1:closeEnd];
+    closeOp = math.fromIso(closeS);
+    if (!closeOp) arr.push(closeOp, -1.0);
+    close = closeOp! <= 0.0 ? -1.0 : closeOp!;
+
+    // OPEN
+
+    openStart0 = html.indexFrom("symbol-open", closeEnd);
+    if (openStart0 == -1 | openStart0 > trEndV!) {
+      Ws.push(code + ": Open 'symbol-open' not found");
+      continue;
+    }
+    openStart = html.indexFrom(">", openStart0 + 10);
+    if (openStart == -1 | openStart > trEndV!) {
+      Ws.push(code + ": Open start '>' not found");
+      continue;
+    }
+    openEnd = html.indexFrom("<", openStart + 1);
+    if (openEnd == -1 | openEnd > trEndV!) {
+      Ws.push(code + ": Open end '<' not found");
+      continue;
+    }
+    openS = html[openStart + 1:openEnd];
+    openOp = math.fromIso(openS);
+    if (!openOp) arr.push(openOp, -1.0);
+    open = openOp! <= 0.0 ? -1.0 : openOp!;
+
+    // MAXIMUM
+
+    maxStart0 = html.indexFrom("symbol-high", openEnd);
+    if (maxStart0 == -1 | maxStart0 > trEndV!) {
+      Ws.push(code + ": Max 'symbol-high' not found");
+      continue;
+    }
+    maxStart = html.indexFrom(">", maxStart0 + 10);
+    if (maxStart == -1 | maxStart > trEndV!) {
+      Ws.push(code + ": Max start '>' not found");
+      continue;
+    }
+    maxEnd = html.indexFrom("<", maxStart + 1);
+    if (maxEnd == -1 | maxEnd > trEndV!) {
+      Ws.push(code + ": Max end '<' not found");
+      continue;
+    }
+    maxS = html[maxStart + 1:maxEnd];
+    maxOp = math.fromIso(maxS);
+    if (!maxOp) arr.push(maxOp, -1.0);
+    max = maxOp! <= 0.0 ? -1.0 : maxOp!;
+
+    // MINIMUM
+
+    minStart0 = html.indexFrom("symbol-low", maxEnd);
+    if (minStart0 == -1 | minStart0 > trEndV!) {
+      Ws.push(code + ": Min 'symbol-low' not found");
+      continue;
+    }
+    minStart = html.indexFrom(">", minStart0 + 10);
+    if (minStart == -1 | minStart > trEndV!) {
+      Ws.push(code + ": Min start '>' not found");
+      continue;
+    }
+    minEnd = html.indexFrom("<", minStart + 1);
+    if (minEnd == -1 | minEnd > trEndV!) {
+      Ws.push(code + ": Min end '<' not found");
+      continue;
+    }
+    minS = html[minStart + 1:minEnd];
+    minOp = math.fromIso(minS);
+    if (!minOp) arr.push(minOp, -1.0);
+    min = minOp! <= 0.0 ? -1.0 : minOp!;
+
+    Qs.push(dailyQ.new(code, open, close, max, min, -1.0));
+  }
+
+  return [. [[. Qs, Ws]], ""];
+};

@@ -1,0 +1,34 @@
+// Copyright 23-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Fixed incomes page.
+
+import "libdm/svrp";
+import "db/divsTb";
+import "db/acc/diariesDb";
+import "data/acc/ann";
+import "data/acc/settlement";
+import "qspr";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      :arr Years = diariesDb.investorYears();
+      Anns = !Years ? []/(ann)/ : diariesDb.investorAnns(Years[0]);
+      :settlement set = ann.mkSettlement(Anns);
+      :dic Pf = set.Portfolio;
+      :arr Pf2 = arr.map(Pf.toArr(), \E -> return [. E[0], E[1][0]];);
+      return svrp.mk({
+        Divs: divsTb.readJs(),
+        Pf: arr.toJs(Pf2, \E -> return js.wa([js.ws(E[0]), js.wi(E[1])]);)
+      });
+    }
+    "update": {
+      qspr.updateDivs();
+      return svrp.mkEmpty();
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

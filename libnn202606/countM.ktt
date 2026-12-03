@@ -1,0 +1,228 @@
+// Copyright 25-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine not neural.
+/// 'countM' manage, as input, binary values and, as output, one unique binary
+/// value.
+/// 'countM' use an array with one entry for each posible input, therefore
+/// inputs values over 20 can result escessive.
+
+(countM) [. i[i]];
+
+/// Constructor. Not use directly, use 'new'.
+///   tm        : Contruction time (it can be used as id).
+///   Oks       : Array with counters of each value, initialized to 0. Index
+///               are int values get from binary inputs.
+//: (countM)
+new0 : tm, Oks;
+
+/// Constructor
+///   inputsNumber: Number of binary inputs.
+//: [i|(countM)]
+new = \inputsNumber -> {
+  n = pow2(inputsNumber);
+  return new0(time.now(), arr.new(0, n));
+};
+
+_
+//: [i|i]
+pow2 = \n -> {
+  r = [1];
+  for (i = 0:n) r! *= 2;
+  return r!;
+};
+
+/// Returns a deep copy of 'm'
+//: [(countM)|(countM)]
+clone = \m -> return [. m[tm], arr.copy(m[Oks]) ];;
+
+/// Serializes 'm'.
+//: [ (countM) | s ]
+toJs = \m ->
+  return js.wa([
+    js.wi(m[tm]),
+    arr.toJs(m[Oks], js.wi)
+  ]);;
+
+/// Restores JSONized 'countM'.
+//: [ s | (countM) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return new0(
+    js.ri(A[tm]),
+    arr.fromJs(A[Oks], js.ri)
+  );
+};
+
+/// Train on a single example, using neural machine interface.
+/// Returns 0 if ok and 1 if error.
+///   m: Machine
+///   X: Input array.
+///   y: Expected output.
+//: [ (countM)[b]b | f]
+trainOne = \m, X, y -> {
+  ix = [0];
+  for (i, x = X) if (x)
+    ix! += pow2(i);
+  Os = m[Oks];
+
+  r = y
+    ? (Os[ix!] > 0 ? 0 : 1)
+    : (Os[ix!] > 0 ? 1 : 0)
+  ;
+  if (y) Os[ix!] += 1;
+  else Os[ix!] -= 1;
+  return math.itof(r);
+};
+
+
+/// Train on a single example, using neural machine interface.
+/// Returns 0 if ok and 1 if error.
+///   m: Machine
+///   X: Input array. Array of floats (0.0 or 1.0).
+///   Y: Expected output array. Array of floats (0.0 or 1.0).
+//: [ (countM)[f][f] | f]
+trainExample = \m, X, Y -> {
+  return trainOne(
+    m,
+    arr.map(X, \n -> return n == 1.0;),
+    Y[0] == 1.0
+  );
+};
+
+/// Train from dataset iterator.
+///   m      : Machine.
+///   dataset: Iterator of {X:[b.], Y:[b.]} where
+///            X -> Array to test.
+///            Y -> Array with he expected return of 'result'.
+///            Example:
+///              arr.toIter([
+///                { X: [false, false], Y: [false] },
+///                { X: [false, true], Y: [true] }
+///              ])
+///   epocLen: Number of advances of dataSet to calculate losses.
+///   withLog: 'true' if intermiedate results are shown.
+//: [ (countM)[! {[b]}]ib | ]
+train = \m, :iter dataset, epocLen, withLog -> {
+  sumV = [0.0];
+  for (i, D = dataset) {
+    sumV! += trainOne(m, D\X, (D\Y)[0]);
+    if (epocLen > 0 & (i+1) % epocLen == 0) {
+      loss = i == 0
+        ? sumV!
+        : sumV! / math.itof(epocLen)
+      ;
+
+      sumV! = 0.0;
+      if (withLog)
+        sys.println(str.fmt(
+          "Iteration %v, sample loss: %v", [. i+1, js.wf2(loss, 8)]
+        ));
+    }
+  }
+};
+
+/// Train from dataset iterator.
+///   nn     : Neural net.
+///   dataset: Iterator of {X:[b.], Y:[b.]} where
+///            X -> Array to test.
+///            Y -> Array with he expected return of 'result'.
+///            Example:
+///              arr.toIter([
+///                { X: [false, false], Y: [false] },
+///                { X: [false, true], Y: [true] }
+///              ])
+//: [ (countM)[! {[b]}] | ]
+train2 = \m, dataset -> {
+  for (D = dataset) trainOne(m, D\X, (D\Y)[0]);
+};
+
+/// Train from dataset array.
+///   nn     : Neural net.
+///   dataset: Iterator of {X:[b.], Y:[b.]} where
+///            X -> Array to test.
+///            Y -> Array with he expected return of 'result'.
+///            Example:
+///              arr.toIter([
+///                { X: [false, false], Y: [false] },
+///                { X: [false, true], Y: [true] }
+///              ])
+//: [ (countM)[{[b]}] | ]
+trainArr = \m, Dataset -> {
+  for (D = Dataset) trainOne(m, D\X, (D\Y)[0]);
+};
+
+/// Train from dataset iterator, using neural machine interface
+///   m      : Machine.
+///   dataset: Iterator of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              arr.toIter([
+///                { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ])
+///   epocLen: Number of advances of dataSet to calculate losses.
+///   withLog: 'true' if intermiedate results are shown.
+//: [ (countM)[! {[f]}]ib | ]
+trainIt = \m, :iter dataset, epocLen, withLog -> {
+  sumV = [0.0];
+  for (i, D = dataset) {
+    sumV! += trainExample(m, D\X, D\Y);
+    if (epocLen > 0 & (i+1) % epocLen == 0) {
+      loss = i == 0
+        ? sumV!
+        : sumV! / math.itof(epocLen)
+      ;
+
+      sumV! = 0.0;
+      if (withLog)
+        sys.println(str.fmt(
+          "Iteration %v, sample loss: %v", [. i+1, js.wf2(loss, 8)]
+        ));
+    }
+  }
+};
+
+/// Train from dataset iterator returning the quadratic error average,
+/// using neural machine interface.
+///   nn     : Neural net.
+///   dataset: Iterator of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              arr.toIter([
+///                { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ])
+//: [ (countM)[! {[f]}] | f ]
+trainIt2 = \m, :iter dataset -> {
+  sumV = [0.0];
+  iV = [0];
+  for (D = dataset) {
+    sumV! += trainExample(m, D\X, D\Y);
+    iV! += 1;
+  }
+  return sumV! / math.itof(iV!);
+};
+
+/// Returns predicted value by model, using neural machine interface.
+///   m      : Machine.
+///   X      : Input data.
+//: [ (countM)[b] | b ]
+result = \m, X -> {
+  ix = [0];
+  for (i, x = X) if (x)
+    ix! += pow2(i);
+
+  return m[Oks][ix!] > 0 ? true : false;
+};
+
+
+/// Returns predicted value by model, using neural machine interface.
+///   m      : Machine.
+///   X      : Input data (The same of 'forward").
+//: [ (countM)[f] | [f] ]
+predict = \m, X ->
+  return [result(m, arr.map(X, \n -> return n == 1.0;)) ? 1.0 : 0.0];;
+

@@ -1,0 +1,59 @@
+// Copyright 22-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Array of upRss management.
+
+import "libmkt/models";
+import "libmkt/model";
+import "libmkt/quotes";
+import "libmkt/strategy";
+import "libmkt/cts" : mcts;
+import "upRs";
+import "cts";
+
+/// Reads model results.
+/// If model is of one parameter returns an array of 'cts.evalSteps' size.
+/// If model is of two parameter returns a matrix of 'cts.evalSteps' (rows) x
+///   'cts.evalSteps' (cols), where 'rows' are the first parameter values and
+///   'cols' are the second paramenter ones.
+//: [(model)(quotes)|[(upRs)]]
+read = \:model md, qts -> {
+  :arr Base = cts.ParamBases()[md.id];
+  :arr Inc = cts.ParamBaseIncs()[md.id];
+
+  Params = []/[f]/;
+  if (Base.size() == 1) {
+    base = Base[0];
+    inc = Inc[0];
+    for (s = 0:cts.evalSteps)
+      Params.push([base + inc * math.itof(s)]);
+  } else {
+    base0 = Base[0];
+    base1 = Base[1];
+    inc0 = Inc[0];
+    inc1 = Inc[1];
+    for (s0 = 0:cts.evalSteps) for (s1 = 0:cts.evalSteps)
+      Params.push([
+        base0 + inc0 * math.itof(s0),
+        base1 + inc1 * math.itof(s1)
+      ]);
+  }
+
+  StRs = strategy.stGroup2(md, qts, Params);
+  Sales = StRs\Sales;
+  Assets = StRs\Assets;
+  Accs = StRs\Accs;
+  Refs = StRs\RfAssets;
+  Profits = StRs\Profits;
+  RfProfits = StRs\RfProfits;
+
+  R = []/(upRs)/;
+  ic = mcts.initialCapital;
+  for (i = 0:arr.size(Sales))
+    R.push(upRs.new(
+      Sales[i], Assets[i] / ic, Accs[i] / ic, Refs[i] / ic,
+      Profits[i] + 1.0, RfProfits[i] + 1.0
+    ));
+
+  return R;
+};

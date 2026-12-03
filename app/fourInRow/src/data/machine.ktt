@@ -1,0 +1,71 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine to play fourInRow.
+///
+/// A machine contains optionals machines type 'cts.types' enumeration.
+
+import "libnn/binnet";
+import "libnn/binnet2";
+import "board";
+
+// Fields
+_
+elm, ftoJs, ftm, ftrainCounter, fmbinnet,
+fmove, ftrain, ftrain2
+  =;
+
+(machine|A) [.
+    A
+    [A|s] // ftoJs
+    [A|i] // ftm
+    [A|i] // ftrainCounter
+    [A|[(binnet)]] // fmbinnet
+    [A(board)|i] // fmove
+    [A[i]f|] //ftrain
+    [A[i]f|f] // ftrain2
+  ];
+
+/// Returns the machine object.
+//: [ (machine|A) | A ]
+element = \m -> return m.elm;;
+
+/// Serializes 'm'.
+//: [ (machine|A) | s ]
+toJs = \m -> return m[ftoJs](m[elm]);;
+
+/// Returns creation time.
+//: [(machine|A)|i]
+tm = \m -> return m[ftm](m[elm]);;
+
+/// Returns trainCounter.
+//: [(machine|A)|i]
+trainCounter = \m -> return m[ftrainCounter](m[elm]);;
+
+/// Returns machine binnet (option).
+/// If 'm' has not neural machine or this is not of type 'binnet', returns [].
+//: [(machine|A)|[(binnet)]]
+mbinnet = \m -> return m[fmbinnet](m[elm]);;
+
+/// Returns a move [0-6]
+//: [ (machine|A)(board) | i ]
+move = \m, :board b -> return m[fmove](m[elm], b);;
+
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine|A)[i]f | ]
+train =  \m, Mvs, eval -> m[ftrain](m[elm], Mvs, eval);;
+
+/// Trains with a game and returns the average of quadratic errors.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: Game result:
+///         0.0 black discs win.
+///         1.0 white discs win.
+///         0.5 result is draw.
+//: [ (machine|A)[i]f | f]
+train2 = \m, Mvs, eval -> return m[ftrain2](m[elm], Mvs, eval);;

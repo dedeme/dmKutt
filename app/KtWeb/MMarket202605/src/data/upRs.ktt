@@ -1,0 +1,66 @@
+// Copyright 22-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Update result.
+
+import "libmkt/cts" : mcts;
+
+/// Type of update results.
+(upRs) [. fffffff];
+
+/// Constructor.
+///   sales : Sales number.
+///   real  : Assets ratio (1+profits) with current quotes.
+///   acc   : Assets ratio (1+profits) with accounting quote values,
+///   ref   : Assets ratio (1+profits) with reference quote values,
+///   prof  : Profits value ratio (1+profits).
+///   rfProf: Profits reference ratio (1+profits).
+///   pon   : Ponderation ratio.
+//: [.fffffff]
+new0 : sales, real, acc, ref, prof, rfProf, pon;
+
+/// Constructor without points.
+///   sales : Sales number.
+///   real  : Assets ratio (1+profits) with current quotes.
+///   acc   : Assets ratio (1+profits) with accounting quote values,
+///   ref   : Assets ratio (1+profits) with reference quote values,
+///   prof  : Profits value ratio (1+profits).
+///   rfProf: Profits reference ratio (1+profits).
+//: [ffffff|(upRs)]
+new = \sales, real, acc, ref, prof, rfProf ->
+  return new0(sales, real, acc, ref, prof, rfProf, real * 0.7 + ref * 0.3);;
+
+//: [(upRs)|s]
+toJs = \o -> return js.wa([
+    js.wf(o[sales]),
+    js.wf(o[real]),
+    js.wf(o[acc]),
+    js.wf(o[ref]),
+    js.wf(o[prof]),
+    js.wf(o[rfProf])
+  ]);;
+
+/// Serialization to send to javascript client
+//: [(upRs)|s]
+toJsClient = \o -> return js.wa([
+    js.wf(o[sales]),
+    js.wf(o[real]),
+    js.wf(o[acc]),
+    js.wf(o[ref]),
+    js.wf(o[prof]),
+    js.wf(o[rfProf]),
+    js.wf(o[pon])
+  ]);;
+
+//: [s|(upRs)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return new(
+    js.rf(A[sales]),
+    js.rf(A[real]),
+    js.rf(A[acc]),
+    js.rf(A[ref]),
+    js.rf(A[prof]),
+    js.rf(A[rfProf])
+  );
+};

@@ -23,7 +23,7 @@ run = \Rq -> {
   for (:model md = List) {
     Params = simParams.paramBases(md.id);
     Refs = md.refs(qts.Closes, Params);
-    MdRs.put(md.id, dic.toJs(strategy.openSimple2(md, qts, Refs), js.wf));
+    MdRs.put(md.id, dic.toJs(strategy.openSimple2(qts, Refs), js.wf));
   }
 
   return MdRs;

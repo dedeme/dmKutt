@@ -1,0 +1,89 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Market countM machine.
+/// This machines are automatically created in 'machineTb.read'.
+
+import "libnn/countM";
+
+(machine) [. sii(countM)is];
+
+/// Constructor. Do not use directy: Use 'newXXXX'.
+///   type        : Machine type.
+///   nInputs     : Number of binary inputs (closes).
+///   daysOutput  : Days to compute output (opens).
+///                 For example, a value of 2 can mean buy in Monday and
+///                 sell in Wednesday.
+///   m           : Counter machine.
+///   nTrainings  : Number of trainings registered.
+///   lastTraining: Last date of training in format YYYYMMDD.
+//: (machine)
+new : type, nInputs, daysOutput, m, nTrainings, lastTraining;
+
+/// Constructor of 'Average To Binary' (ATB) machine.
+/// Each neural net input cames from one machine input (quote).
+///   nInputs   : Number of binary inputs (closes).
+///   daysOutput: Days to compute output (opens).
+///               For example, a value of 2 can mean buy in Monday and
+///               sell in Wednesday.
+//: [ ii | (machine) ]
+newATC = \nInputs, daysOutput -> return [.
+    "ATC", nInputs, daysOutput, countM.new(nInputs), 0, "20000101"
+  ];;
+
+/// Makes a deep copy of 'mch' changing its neural net 'tm' (time and
+/// identifier) and is 'Errors' record.
+//: [ (machine) | (machine) ]
+clone = \mch -> return [.
+    mch[type], mch[nInputs], mch[daysOutput],
+    countM.clone(mch[m]), mch[nTrainings], mch[lastTraining]
+  ];;
+
+/// Serializes 'nn'.
+//: [ (machine) | s ]
+toJs = \mch -> return js.wa([
+    js.ws(mch[type]),
+    js.wi(mch[nInputs]),
+    js.wi(mch[daysOutput]),
+    countM.toJs(mch[m]),
+    js.wi(mch[nTrainings]),
+    js.ws(mch[lastTraining])
+  ]);;
+
+/// Restores JSONized 'nn'.
+//: [ s | (machine) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+      js.rs(A[type]),
+      js.ri(A[nInputs]),
+      js.ri(A[daysOutput]),
+      countM.fromJs(A[m]),
+      js.ri(A[nTrainings]),
+      js.rs(A[lastTraining])
+    ];
+};
+
+/// Serializes value to send to client.
+//: [ (machine) | s ]
+toJsClient = \mch -> {
+  oks = [0];
+  for (v = mch[m][countM.Oks]) if (v > 0) oks! += 1;
+  return js.wa([
+    js.wi(mch[m][countM.tm]),
+    js.wi(mch[nTrainings]),
+    js.ws(mch[lastTraining]),
+    js.wf(math.itof(oks!) / math.itof(arr.size(mch[m][countM.Oks])))
+  ]);
+};
+
+/// Trains and updates 'm'.
+///   m: Machine to update.
+///   Data: Data to train.
+///   date: Fecha of last 'sale' of data.
+//: [(machine)[{[b]}]s|]
+update = \mch, :arr Data, date -> {
+  countM.trainArr(mch[m], Data);
+  mch[nTrainings] += Data.size();
+  mch[lastTraining] = date;
+};

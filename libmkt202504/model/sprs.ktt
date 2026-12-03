@@ -91,8 +91,8 @@ refs = \:arr Closes, :arr Params -> {
     Mins.set(i, c2);
   }
 
-  Mins2 = Mins.copy();
-  AllRefs = arr.new(Mins2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Mins.copy());
   for (idate = 1:ndates) {
     ClosesR = Closes.get(idate);
     Refs = arr.new(0.0, ncos);
@@ -144,7 +144,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs);
+    AllRefs.push(Refs);
   }
   return AllRefs;
 };

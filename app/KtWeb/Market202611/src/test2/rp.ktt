@@ -1,0 +1,25 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Responses maker.
+/// Response is a JSON string that can be of two kinds:
+///   * error: {"error": "message"}
+///   * ok   : {"value": JSON string with data}
+
+/// Error response. JSON string of type {"error": "Message"}
+//: [s|s]
+error = \msg -> return js.wo({"error": js.ws(msg)});;
+
+/// Values response. JSON string of type {"value": JSON value}
+//: [s|s]
+value = \jsValue -> return js.wo({"value": jsValue});;
+
+/// Returns response from result.
+///   val: Value of type result.
+///   fn : Function to convert value to JSON.
+//: [[. [A]s][A|s] | s ]
+fromRs = \val, fn -> return switch (val[1]) {
+    "": value(fn(val[0]!));
+    default: error(val[1]);
+  };;
+

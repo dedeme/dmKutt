@@ -1,0 +1,12 @@
+// Copyright 18-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Quotes server data ELECO ("El Economista").
+
+import "../qsv";
+
+/// Constructor.
+//: [|(qsv)]
+new = \-> return qsv.new(
+  "ELESP", "El Español", qsv.undef, qsv.active, qsv.undef
+);;

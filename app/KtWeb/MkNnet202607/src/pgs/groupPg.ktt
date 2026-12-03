@@ -1,0 +1,27 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main page.
+
+import "libdm/svrp";
+import "cts";
+import "net";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      Groups = {}/s/; // [i] JSONized
+      for (type, Ninps = cts.nInps()) {
+        NIs = []/s/; // i JSONized
+        for (nInputs = Ninps) NIs.push(js.wi(nInputs));
+        Groups.put(type, js.wa(NIs));
+      }
+      return svrp.mk({
+        Groups: js.wo(Groups)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

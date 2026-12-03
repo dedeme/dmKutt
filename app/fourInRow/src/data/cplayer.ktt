@@ -1,0 +1,44 @@
+// Copyright 11-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Player - Client.
+
+(cplayer) [. isiiiif];
+
+/// Constructor.
+///   mid      : Machine identifier.
+///   type     : Returns machine type.
+///   tm       : Machine creation time.
+///   trainings: Machine trainings.
+///   points   : Current journey points.
+///   draws    : Current journey draws.
+///   qerror   : Current machine qerror (Started each season).
+//: (cplayer)
+new : mid, type, tm, trainings, points, draws, qerror;
+
+/// Serializes 'p'.
+//: [ (cplayer) | s ]
+toJs = \p -> return js.wa([
+    js.wi(p[mid]),
+    js.ws(p[type]),
+    js.wi(p[tm]),
+    js.wi(p[trainings]),
+    js.wi(p[points]),
+    js.wi(p[draws]),
+    js.wf(p[qerror])
+  ]);;
+
+/// Restores JSONized 'player'.
+//: [ s | (cplayer) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[mid]),
+    js.rs(A[type]),
+    js.ri(A[tm]),
+    js.ri(A[trainings]),
+    js.ri(A[points]),
+    js.ri(A[draws]),
+    js.rf(A[qerror])
+  ];
+};

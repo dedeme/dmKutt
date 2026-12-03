@@ -1,0 +1,45 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base management.
+
+import "libdm/log";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "db/inv/pendingTb";
+import "cts";
+import "updater";
+
+/// Initializes data base
+//: [ | ]
+init = \ -> {
+  if (!file.exists(cts.dataPath())) {
+    date = time.now().toStr();
+    file.mkdir(cts.dataPath());
+    file.write(file.cat(cts.dataPath(), ["version.tb"]), cts.dataVersion);
+    for (mchType = cts.mchTypes()) {
+      d0 = file.cat(cts.dataPath(), [mchType]);
+      d0.mkdir();
+      Ninps = cts.nInps()[mchType];
+      for (nInputs = Ninps) {
+        d1 = d0.cat([js.wi(nInputs)]);
+        d1.mkdir();
+        for (i = 0:4) {
+          invDir = d1.cat(["inv" + js.wi(i)]);
+          invDir.mkdir();
+          creationTb.write(mchType, nInputs, i, date);
+          operationsDb.init(mchType, nInputs, i, date);
+          pendingTb.init(mchType, nInputs, i);
+        }
+      }
+    }
+
+    log.reset();
+    updater.init();
+
+    return;
+  }
+
+  throw "Data base already is initialized";
+};
+

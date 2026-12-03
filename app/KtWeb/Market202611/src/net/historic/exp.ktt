@@ -1,0 +1,213 @@
+// Copyright 23-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Daily data from BYM.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/historicQ";
+
+_
+url0 = "https://www.expansion.com/mercados/cotizaciones/historicos/{code}.html";
+
+_
+//: [s|s]
+url = \code -> return str.replace(url0, "{code}", code);;
+
+// Returns [newIx, textRead, error]
+_
+//: [ siis[s]s | [. iss] ]
+readField = \html, ix, endRow, fieldName, StartTxs, endTx -> {
+  ixV = [ix];
+  for (i, startTx = StartTxs) {
+    ixV! = str.indexFrom(html, startTx, ixV!);
+    if (ixV! == -1 | ixV! > endRow)
+      return [.
+        -1, "",
+        str.fmt("'%v' start %v ('%v') not found", [. fieldName, i + 1, startTx])
+      ];
+    ixV! += str.len(startTx);
+  }
+  ix2 = str.indexFrom(html, endTx, ixV!);
+  if (ix2 == -1 | ix2 > endRow)
+    return [.
+      -1, "",
+      str.fmt("'%v' end ('%v') not found", [. fieldName, endTx])
+    ];
+  return [. ix2 + str.len(endTx), html[ixV!:ix2], ""];
+};
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  code = js.rs(Rq\data);
+  return switch (get) {
+    "url": rp.value(js.ws(url(code)));
+    "page": html(code);
+    "result": rp.fromRs(pageInfo(code), historicQ.awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [s|s]
+html = \code -> {
+   htmlOp, err = hreaders.common(url(code));
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [s|[. [[. [(historicQ)][s]]]s]]
+pageInfo = \code -> {
+  htmlOp, err = hreaders.common(url(code));
+  if (err != "") return [. []/[. [(historicQ)][s]]/, err];
+  :str html = htmlOp!;
+
+  now = time.toStr(time.now());
+  start = html.indexFrom("<tbody>", 0);
+  if (start == -1)
+    return [. []/[. [(historicQ)][s]]/, "Page start '<tbody>' not found"];
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[. [(historicQ)][s]]/, "Page end '</tbody>' not found"];
+
+  Qs = []/(historicQ)/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("<tr", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEndV! = html.indexFrom("</tr>", trStart);
+    if (trEndV! == -1 | trEndV! > end) {
+      Ws.push("End of row '</tr>' not found");
+      break;
+    }
+    trEnd = trEndV!;
+
+    // DATE
+
+    dateIx, dateS, dateWar = readField(
+      html, trStart, trEnd, "date", ["<th ", "-->"], "<"
+    );
+    if (dateWar != "") {
+      Ws.push(dateWar);
+      continue;
+    }
+    dateOp = time.fromIso(dateS, "/");
+    if (!dateOp) {
+      Ws.push("Bad date '" + dateS + "'");
+      continue;
+    }
+    date = time.toStr(dateOp!);
+    if (date == now) continue; // skip current date.
+
+    // OPEN
+
+    openIx, openS, openWar = readField(
+      html, dateIx, trEnd, "open", ["<td ", "-->"], "<"
+    );
+    if (openWar != "") {
+      Ws.push(openWar);
+      continue;
+    }
+    openOp = math.fromIso(openS);
+    if (!openOp) {
+      Ws.push("Bad Open '" + openS + "'");
+      arr.push(openOp, -1.0);
+    }
+    open = openOp! <= 0.0 ? -1.0 : openOp!;
+
+    // CLOSE
+
+    closeIx, closeS, closeWar = readField(
+      html, openIx, trEnd, "close", ["<td ", "-->"], "<"
+    );
+    if (closeWar != "") {
+      Ws.push(closeWar);
+      continue;
+    }
+    closeOp = math.fromIso(closeS);
+    if (!closeOp) {
+      Ws.push("Bad close '" + closeS + "'");
+      arr.push(closeOp, -1.0);
+    }
+    close = closeOp! <= 0.0 ? -1.0 : closeOp!;
+
+    // MAXIMUM
+
+    maxIx, maxS, maxWar = readField(
+      html, closeIx, trEnd, "max", ["<td ", "<td ", "<td ", "-->"], "<"
+    );
+    if (maxWar != "") {
+      Ws.push(maxWar);
+      continue;
+    }
+    maxOp = math.fromIso(maxS);
+    if (!maxOp) {
+      Ws.push("Bad maximum '" + maxS + "'");
+      arr.push(maxOp, -1.0);
+    }
+    max = maxOp! <= 0.0 ? -1.0 : maxOp!;
+
+    // MINIMUM
+
+    minIx, minS, minWar = readField(
+      html, maxIx, trEnd, "min", ["<td ", "-->"], "<"
+    );
+    if (minWar != "") {
+      Ws.push(minWar);
+      continue;
+    }
+    minOp = math.fromIso(minS);
+    if (!minOp) {
+      Ws.push("Bad minimum '" + minS + "'");
+      arr.push(minOp, -1.0);
+    }
+    min = minOp! <= 0.0 ? -1.0 : minOp!;
+
+    // VOLUME
+
+    volIx, volS, volWar = readField(
+      html, minIx, trEnd, "vol", ["<td ", "<td ", "-->"], "<"
+    );
+    if (volWar != "") {
+      Ws.push(volWar);
+      continue;
+    }
+    volOp = math.fromIso(volS);
+    if (!volOp) {
+      , vol2S, vol2War = readField(
+        html, volIx, trEnd, "vol2", ["</span>", "-->"], "<"
+      );
+      if (vol2War != "") {
+        Ws.push(vol2War);
+        continue;
+      }
+      vol2Op = math.fromIso(vol2S);
+      if (!vol2Op) {
+        Ws.push("Bad volume '" + vol2S + "'");
+        arr.push(volOp, -1.0); // Pushing in volOp is ok.
+      } else {
+        arr.push(volOp, vol2Op!);  // Pushing in volOp is ok.
+      }
+    }
+    vol = volOp! <= 0.0 ? -1.0 : volOp!;
+
+    Qs.push(historicQ.new(date, open, close, max, min, vol));
+  }
+
+  return [. [[. Qs, Ws]], ""];
+};

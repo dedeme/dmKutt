@@ -1,0 +1,85 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Gecko test main module.
+
+import "libgecko/gecko";
+import "net/hreaders";
+import "net/current/bmania": currentBmania;
+import "net/current/bym": currentBym;
+import "net/current/iberb": currentIberb;
+import "net/daily/bym": dailyBym;
+import "net/daily/elesp": dailyElesp;
+import "net/daily/pcb": dailyPcb;
+import "net/div/bym": divBym;
+import "net/fi/auctions";
+import "net/fi/bym": fiBym;
+import "net/historic/bym": historicBym;
+import "net/historic/exp": historicExp;
+import "net/historic/pcb": historicPcb;
+import "net/historic/yahoo": historicYahoo;
+import "net/ixs/ibex": ixsIbex;
+import "net/ixs/ibexCos": ixsIbexCos;
+import "net/ixs/ixs": ixsIxs;
+import "net/qco/bsmks": qcoBsmks;
+import "net/qco/bym": qcoBym;
+import "net/qco/pcb": qcoPcb;
+import "test/simple";
+import "test/click";
+import "test/javascript";
+import "../rp";
+
+/// Executes tests and prints in strdout a JSON object of two possible types:
+///     {"error": "Mesage"} or
+///     {"value": JSON value}
+/// See module 'rp'.
+///   rq: b64 JSON object with at least the next fields:
+///         'source' of type 's' -> Indicates group and page to text.
+///                                 For example: "testSimple".
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///         'data' of any type -> Extra data when necessary.
+//: [{s}|]
+exec = \Rq -> {
+  source = js.rs(Rq\source);
+  sys.print(
+    switch (source) {
+      "currentBmania": currentBmania.exec(Rq);
+      "currentBym": currentBym.exec(Rq);
+      "currentIberb": currentIberb.exec(Rq);
+
+      "dailyBym": dailyBym.exec(Rq);
+      "dailyElesp": dailyElesp.exec(Rq);
+      "dailyPcb": dailyPcb.exec(Rq);
+
+      "divBym": divBym.exec(Rq);
+
+      "fiAuctions": auctions.exec(Rq);
+      "fiBym": fiBym.exec(Rq);
+
+      "historicBym": historicBym.exec(Rq);
+      "historicExp": historicExp.exec(Rq);
+      "historicPcb": historicPcb.exec(Rq);
+      "historicYahoo": historicYahoo.exec(Rq);
+
+      "ixsIbex": ixsIbex.exec(Rq);
+      "ixsIbexCos": ixsIbexCos.exec(Rq);
+      "ixsIxsI", "ixsIxsE": ixsIxs.exec(Rq);
+
+      "qcoBsmks": qcoBsmks.exec(Rq);
+      "qcoBym": qcoBym.exec(Rq);
+      "qcoPcb": qcoPcb.exec(Rq);
+
+      "testSimple": simple.exec(Rq);
+      "testClick": click.exec(Rq);
+      "testJavascript": javascript.exec(Rq);
+
+      default: rp.error("'" + source + "' module not found");
+    }
+  );
+};
+
+/// Open gecko session.
+///   RETURN: error or "".
+//: [|s]
+open = \ -> return hreaders.open();;

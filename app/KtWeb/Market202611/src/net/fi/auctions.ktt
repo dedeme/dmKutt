@@ -1,0 +1,138 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Fixed incomes auctions.
+
+import "test2/rp";
+import "../hreaders";
+
+_
+url = "https://www.tesoro.es/deuda-publica/subastas/calendario";
+
+//: [ [. sss] | s]
+toJs = \Auction -> return js.wa([
+    js.ws(Auction[0]),
+    js.ws(Auction[1]),
+    js.ws(Auction[2])
+  ]);;
+
+/// JSONizes a tuple with [. Auctions, Warnings], where each element of
+/// Auctions array is a tuple of dates in format YYYYMMDD:
+///     [. auction, issuance, expiration]
+//: [ [. [[. sss]][s]] | s]
+awToJs = \:arr AWs -> {
+  :arr As, :arr Ws = AWs;
+  return js.wo({
+      "Auctions": As.toJs(toJs),
+      "Ws": Ws.toJs(js.ws)
+    });
+};
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.common(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [Auctions], [warnings]]], s]
+///   Each element of Auctions array is a tuple of dates in format YYYYMMDD:
+///     [. auction, issuance, expiration]
+//: [|[. [[. [[. sss]][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.common(url);
+  if (err != "") return [. []/[. [[. sss]][s]]/, err];
+  :str html = htmlOp!;
+
+  ix1V = [html.index("Letras a 12 meses")];
+  if (ix1V! == -1)
+    return [. []/[. [[. sss]][s]]/, "Timetable of FI Auctions not found"];
+
+  end = html.indexFrom("</tbody>", ix1V!);
+  if (end == -1)
+    return [. []/[. [[. sss]][s]]/, "Timetable close of FI Auctions not found"];
+
+  Auctions = []/[. sss]/;
+  Ws = []/s/;
+  ix2V = [-1];
+  while () {
+    ix1V! = html.indexFrom("Letras a 12 meses", ix1V!);
+    if (ix1V! == -1 | ix1V! > end)
+     break;
+
+    ix1Plus = ix1V! + 10;
+    okV = [true];
+    Entry = []/s/;
+    iV = [0];
+    while(okV!) {
+      okV! = false;
+
+      ix1V! = html.indexFrom("<td", ix1V!);
+      if (ix1V! == -1) {
+        Ws.push("Timetable of FI date " + js.wi(iV!) + " not found(1)");
+        ix1V! = ix1Plus;
+        continue;
+      }
+      ix1V! = html.indexFrom(">", ix1V!);
+      if (ix1V! == -1) {
+        Ws.push("Timetable of FI date " + js.wi(iV!) + " date not found(2)");
+        ix1V! = ix1Plus;
+        continue;
+      }
+      ix2V! = html.indexFrom("<", ix1V!);
+      if (ix2V! == -1) {
+        Ws.push("Timetable of FI date " + js.wi(iV!) + " date close not found");
+        ix1V! = ix1Plus;
+        continue;
+      }
+
+      dateStr0 = html[ix1V!+1:ix2V!];
+      dtix = str.index(dateStr0, "(");
+      dateStr = dtix == -1 ? dateStr0 : dateStr0[:dtix];
+      dateOp = time.fromIso(dateStr, ".");
+      if (!dateOp) {
+          Ws.push("Timetable of FI date " + js.wi(iV!) + ": Wrong date " + dateStr);
+          ix1V! = ix1Plus;
+          continue;
+      }
+
+      if (iV! == 0 | iV! == 1 | iV! == 5)
+        Entry.push(time.toStr(dateOp!));
+
+      if (iV! < 5) {
+        ix1V! = ix2V!;
+        iV! += 1;
+        okV! = true;
+      }
+    }
+
+    if (Entry.size() == 3)
+      Auctions.push([. Entry[0], Entry[2], Entry[1]]);
+  }
+
+  return [. [[. Auctions, Ws]], ""];
+};
+

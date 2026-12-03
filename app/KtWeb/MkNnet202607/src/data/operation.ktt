@@ -1,0 +1,38 @@
+// Copyright 06-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Investor operation.
+
+import "cts";
+
+(operation) [. bssiff];
+
+/// Constructor.
+//: (operation)
+new : isSale, date, nick, stocks, price, total;
+
+/// Serializes 'o'.
+//: [ (operation) | s ]
+toJs = \o -> return js.wa([
+    js.wb(o[isSale]),
+    js.ws(o[date]),
+    js.ws(o[nick]),
+    js.wi(o[stocks]),
+    js.wf(o[price]),
+    js.wf(o[total])
+  ]);;
+
+/// Restores JSONized (operation).
+//: [ s | (operation) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+      js.rb(A[isSale]),
+      js.rs(A[date]),
+      js.rs(A[nick]),
+      js.ri(A[stocks]),
+      js.rf(A[price]),
+      js.rf(A[total])
+    ];
+};
+

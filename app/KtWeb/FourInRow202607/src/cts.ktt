@@ -1,0 +1,24 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libdm/svrp";
+
+/// Application name.
+appName = "FourInRow";
+/// Application version.
+version = "202608";
+/// Data version.
+dataVersion = "202608";
+/// Data file.
+//: [|s]
+dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;
+/// Number of journeys for season.
+journeysForSeason = 50;
+/// Number of machines for type.
+machineNumber = 10;
+/// Number of new mix machines.
+machineMixNumber = 1;
+/// Number of best player per group for 'leage.run2'
+bestPerGroup = 4;

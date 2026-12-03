@@ -1,0 +1,200 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// League management.
+
+import "data/league";
+import "data/player";
+import "data/cplayer";
+import "data/leaguePlayer";
+import "data/machineFactory";
+import "data/machine";
+import "data/machine0";
+import "data/journeyCounter";
+import "data/evmatch";
+import "main";
+import "db";
+import "play";
+import "cts";
+
+// Creates the league table.
+_
+//: [ i|[[[. ii]]] ]
+mkLeague = \nplayers -> {
+  L = league.mk(nplayers);
+  L.rightAdj();
+  L.dupAdj();
+  return L;
+};
+
+/// Starts league
+//: [ | ]
+run = \ -> {
+  Pmchs = arr.map(db.readPlayers(), \:player p -> {
+    :machineFactory mf = db.readMachine(p.mid);
+    return leaguePlayer.new(p, mf, mf.mch);
+  });
+
+  :arr Matches = db.readEvmatches();
+
+  League = mkLeague(Pmchs.size());
+
+  :journeyCounter counter = db.readJourneyCounter();
+  journey = [counter.journey];
+  season = [counter.season];
+
+  tm = [time.now()];
+  while () {
+    for (j, :arr Journey = League) {
+      for (Match = Journey) {
+        :leaguePlayer lp1 = Pmchs[Match[0]];
+        :player p1, :machine m1 = [. lp1.p, lp1.m];
+        :leaguePlayer lp2 = Pmchs[Match[1]];
+        :player p2, :machine m2 = [. lp2.p, lp2.m];
+
+        // p1 -> white
+        {
+          em = play.game(m1, m2);
+          Mvs, ev = em;
+          evmatch.add(Matches, em);
+          switch (ev) {
+            1.0: p1.points += 2;
+            0.0: p2.points += 2;
+            default: {
+              p1.points += 1;
+              p2.points += 1;
+              p1.draws += 1;
+              p2.draws += 1;
+            }
+          }
+
+          for (i, :leaguePlayer lp = Pmchs) {
+            :player p, :machine m = [. lp.p, lp.m];
+            if (p.mid == p1.mid | p.mid == p2.mid) {
+              qe = m.train2(Mvs, ev);
+              if (qe >= 0.0) {
+                p.qerrorSum += qe;
+                p.qerrorN += 1;
+              }
+            }
+          }
+        }
+        // p1 -> black
+        {
+          em = play.game(m2, m1);
+          Mvs, ev = em;
+          evmatch.add(Matches, em);
+          switch (ev) {
+            1.0: p2.points += 2;
+            0.0: p1.points += 2;
+            default: {
+              p1.points += 1;
+              p2.points += 1;
+              p1.draws += 1;
+              p2.draws += 1;
+            }
+          }
+
+          for (i, :leaguePlayer pm = Pmchs) {
+            :player p, :machine m = [. pm.p, pm.m];
+            if (p.mid == p1.mid | p.mid == p2.mid) {
+              qe = m.train2(Mvs, ev);
+              if (qe >= 0.0) {
+                p.qerrorSum += qe;
+                p.qerrorN += 1;
+              }
+            }
+          }
+        }
+
+        tm2 = time.now();
+        if (tm2 - tm! > 15000) {
+          tm! = tm2;
+
+          if (!main.runOp!) {
+            main.stoppedOp! = true;
+            return;
+          }
+        }
+      }
+
+      db.writeCplayers(Pmchs.map(
+        \:leaguePlayer lp -> return player.toCplayer(lp.p, lp.mf);
+      ));
+      db.writeMatchCounter((j+1) * Journey.size() * 2);
+      db.writeEvmatches(Matches);
+    }
+
+    journey! += 1;
+    if (journey! >= cts.journeysForSeason) {                   // SEASON CHANGE
+      season! += 1;
+      journey! = 0;
+
+      newId = [0];
+      Cplayers = []/(cplayer)/;
+      for (:leaguePlayer lp = Pmchs) {
+        :player p, mf = [. lp.p, lp.mf];
+        db.writeMachine(p.mid, mf);
+        Cplayers.push(p.toCplayer(mf));
+        if (p.mid > newId!) newId! = p.mid;
+      }
+      db.writeCplayers(Cplayers);
+
+      keepLen = cts.machineNumber - cts.machineMixNumber;
+
+      for (tp = machineFactory.types()) {
+        :arr Pms = leaguePlayer.sort(Pmchs, tp);
+        Bests = Pms.take(cts.machineMixNumber + 1);
+
+        for (i, :leaguePlayer lp = Pms) {
+          :player p  = lp.p;
+          if (i >= keepLen) {
+            db.removeMachine(p.mid);
+            newId! += 1;
+            id = newId!;
+            newMOp = []/(machineFactory|A)/;
+            ix0 = i - keepLen;
+            m1 = Bests[0][leaguePlayer.mf];
+            m2 = Bests[ix0 + 1][leaguePlayer.mf];
+            newMOp.push(machineFactory.mix(m1, m2));
+            :machineFactory newM = newMOp!;
+
+            db.writeMachine(id, newM);
+            lp.p = player.new(id, 0, 0, 0.0, 0);
+            lp.mf = newM;
+            lp.m = newM.toMachine();
+          } else {
+            p.points = 0;
+            p.draws = 0;
+            p.qerrorSum = 0.0;
+            p.qerrorN = 0;
+          }
+        }
+      }
+
+      db.writePlayers(Pmchs.map(\:leaguePlayer lp -> return lp.p;));
+      db.writeJourneyCounter(
+        journeyCounter.new(season!, journey!, Matches.size())
+      );
+      db.writeMatchCounter(0);
+    } else {                                                 // SEASON CONTINUE
+      Cplayers = []/(cplayer)/;
+      for (:leaguePlayer lp = Pmchs) {
+        :player p, :machineFactory mf = [. lp.p, lp.mf];
+
+        db.writeMachine(p.mid, mf);
+        Cplayers.push(p.toCplayer(mf));
+        p.qerrorSum = 0.0;
+        p.qerrorN = 0;
+      }
+      db.writeCplayers(Cplayers);
+
+      db.writeJourneyCounter(
+        journeyCounter.new(season!, journey!, Matches.size()
+      ));
+      db.writePlayers(Pmchs.map(\:leaguePlayer lp -> return lp.p;));
+      db.writeMatchCounter(0);
+    }
+  }
+
+};

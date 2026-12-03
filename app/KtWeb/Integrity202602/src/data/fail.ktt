@@ -1,0 +1,24 @@
+// Copyright 15-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// <fail> data definition.
+
+/// Fail type.
+
+(fail) [. ss];
+
+/// Internal constructor. Use new instead.
+///   short : Short description.
+///   long  : Long description.
+//: [. ss]
+new2 : short, long;
+
+/// Equals to 'new2(short, short)'.
+//: [s|(fail)]
+new = \short -> return [. short, short];;
+
+//: [(fail)|s]
+toJs = \o -> return js.wa([
+    js.ws(o[short]),
+    js.ws(o[long])
+  ]);;

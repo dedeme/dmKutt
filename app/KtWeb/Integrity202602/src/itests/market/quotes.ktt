@@ -1,0 +1,125 @@
+// Copyright 22-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libmkt/cts" : mkcts;
+import "data/fail";
+import "companies";
+import "fns";
+
+_
+idate, iopen, iclose, imax, imin, ivol =;
+
+_
+//:[i|s]
+fnames = \ix ->
+  return ["date", "open", "close", "maximum", "minimum", "volume"][ix];;
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  dpath = companies.nicksPath;
+  Cos = file.dir(dpath);
+  if (!Cos) return [fail.new("No companies files found in\n" + dpath)];
+
+  Dates = arr.map(
+    str.splitTrim(str.trim(file.read(file.cat(dpath, [Cos[0]]))), "\n"),
+    \l -> return str.splitTrim(l, ":")[0];
+  );
+
+  Failss = arr.map(
+    Cos,
+    \f -> return testQuotes(Cos[0][:-3], Dates, f[:-3], str.splitTrim(
+        str.trim(file.read(file.cat(dpath, [f]))), "\n"
+      ));
+  );
+
+  Fails = []/(fail)/;
+  for (Fs = Failss) for (f = Fs) Fails.push(f);
+
+  return Fails;
+};
+
+_
+//: [s[s]s[s]|[(fail)]]
+testQuotes = \nick0, :arr Dates, nick, :arr Qs -> {
+
+  //: [s|s]
+  mkFail = \msg -> return nick + ":\n" + msg;;
+
+  Fails = []/(fail)/;
+
+  if (Qs.size() != mkcts.historicQuotes) {
+    return [fail.new2(
+      mkFail("Wrong number of quotes"),
+      fns.foundExp(sys.toStr(Qs.size()), sys.toStr(mkcts.historicQuotes))
+    )];
+  }
+
+  Prev = [0.0, -1.0, -1.0, -1.0, -1.0]; // 0.0 is a fake value for keep indices
+  for (i, l = Qs) {
+    :arr Fields = str.splitTrim(l, ":");
+    if (Fields.size() != 7) {
+      Fails.push(fail.new2(
+        mkFail("Wrong number of fields"),
+        fns.foundExp(sys.toStr(Fields.size()), sys.toStr(7))
+      ));
+      continue;
+    }
+
+    date = Fields[idate];
+    if (Dates[i] != date)
+      return [fail.new2(
+        mkFail("wrong date " + date),
+        fns.foundExp(date, Dates[i] + " (date of " + nick0 + ")")
+      )];
+
+    //: [s|s]
+    mkFail2 = \msg -> return nick + "[" + date + "]:\n" + msg;;
+
+    control = Fields[6];
+    if (control != "true" & control != "false")
+      Fails.push(fail.new(mkFail2("Wrong quote control")));
+    if (control == "true") {
+      for (i = 1:ivol) {
+        nOp = math.stof(Fields[i]);
+        Prev[i] = !nOp ? -1.0 : nOp!;
+      }
+      continue;
+    }
+
+    if (arr.all(Fields[1:6], \n -> return n == "-1";)) continue;
+
+    for (i = 1:ivol + 1) {
+      nOp = math.stof(Fields[i]);
+      if (!nOp) {
+        Fails.push(fail.new(mkFail2("Wrong " + fnames(i))));
+        continue;
+      }
+      n = nOp!;
+      if (n < 0.0) {
+        Fails.push(fail.new(mkFail2("Negative value of " + fnames(i))));
+      } else {
+        if (i == ivol) continue;
+        prev = Prev[i];
+        if (prev >= 0.0 & math.abs((n - prev) / n) > 0.25)
+          Fails.push(fail.new2(
+            mkFail2("Variation greater than 0.25 in " + fnames(i)),
+            str.fmt("(%v - %v) / %v = %v", [. n, prev, n, (n - prev) / n ])
+          ));
+        Prev[i] = n;
+      }
+    }
+    for (i = 1:ivol) {
+      if (i != imax) if (Prev[i] > Prev[imax])
+        Fails.push(fail.new(
+          mkFail2(fnames(i) + " > maximum")
+        ));
+      if (i != imin) if (Prev[i] < Prev[imin])
+        Fails.push(fail.new(
+          mkFail2(fnames(i) + " < minimum")
+        ));
+    }
+  }
+
+  return Fails;
+};

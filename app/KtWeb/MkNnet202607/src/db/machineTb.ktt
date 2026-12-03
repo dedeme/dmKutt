@@ -1,0 +1,41 @@
+// Copyright 04-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Table with data of one market neural net machine.
+/// This table is initialized when 'read' is called for first time.
+
+import "cts";
+import "data/machine";
+
+_
+//: [ si | s]
+path = \mchType, nInputs -> return file.cat(
+    cts.dataPath(),
+    [mchType, js.wi(nInputs) + ".tb"]
+  );;
+
+/// Returns 'true' if table exists.
+//: [ si | b ]
+exists = \mchType, nInputs ->
+  return file.exists(path(mchType, nInputs));;
+
+/// Removes table if exists.
+//: [ si | ]
+del = \mchType, nInputs ->
+  file.del(path(mchType, nInputs));;
+
+/// Reads table.
+//: [ si | (machine) ]
+read = \mchType, nInputs -> {
+  :file f = path(mchType, nInputs);
+  if (!f.exists()) switch(mchType) {
+    "ATC": f.write(machine.newATC(nInputs, cts.nDaysOutput).toJs());
+    default: throw ("Machine " + mchType + " not found.");
+  }
+  return machine.fromJs(file.read(f));
+};
+
+/// Writes table.
+//: [ si(machine) | ]
+write = \mchType, nInputs, mch ->
+  file.write(path(mchType, nInputs), machine.toJs(mch));;

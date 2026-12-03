@@ -41,7 +41,7 @@ fromJs = \j -> {
   ];
 };
 
-/// Returns a ledger from 'As'.
+/// Makes a settlement from 'As'.
 //: [[(ann)]|(settlement)]
 mkSettlement = \:arr As -> {
   As.sort(\A1, A2 -> {

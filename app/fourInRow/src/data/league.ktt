@@ -1,0 +1,224 @@
+// Copyright 29-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// League table management.
+
+/// Creates first round table of a league. Each player is represented by
+/// an integer in the range 0 <= player < nplayers.
+/// Returns an array JOUNEYS x MATCHES.
+/// A match is represented by a pair [. ii].
+///   nplayers: Number of players.
+//: [ i|[[[. ii]]] ]
+mk = \nplayers -> {
+  League = []/[[. ii]]/;
+  for (i = 0:nplayers-1) League.push([]/[. ii]/);
+
+  Row = arr.fromIter([! 0,nplayers-1]);
+  Row.cat(Row);
+  New = [nplayers-2];
+  for (i = 0:nplayers-1) {
+    Journeys = Row.take(nplayers-2 - i) + New;
+    for (iJourney, pl = [! i+1, nplayers])
+      arr.push(League[Journeys[iJourney]], [. i, pl]);
+
+    New! = Row[1];
+    Row.removeRange(0, 2);
+  }
+  return League;
+};
+
+/// Returns a representation of 'League'.
+//: [ [[[. ii]]] | s]
+toStr = \League -> return arr
+    .map(League, \J -> return sys.toStr(J);)
+    .join("\n")
+  ;;
+
+/// League check-evaluation.
+/// Returns an array in which each entry belogns to a player and has the
+/// next fields: [. [opponents], nrights, ndups ]
+///   opponents -> List of opponent players.
+///   nrights -> number of right positions in match (L-R).
+///   ndups -> Number of duplicates positions (L,L or R,R).
+//: [ [[[. ii]]] | [[. [i]ii] ]]
+leval = \League -> {
+  Evals = []/[. [i]ii]/;
+  for (p = 0 : arr.size(League) + 1) Evals.push([. []/i/, 0, 0]);
+  Rights = arr.new(true, Evals.size());
+  for (m = League[0]) Rights[m[1]] = false;
+
+  for (J = League) for (m = J) {
+    l = m[0];
+    r = m[1];
+    if (l == r)
+      throw str.fmt(
+        "Player %v plays with itself in Journey %v", [. l, J]
+      );
+
+    evl = Evals[l];
+    if (arr.any(evl[0], \p -> return p == r;))
+      throw str.fmt(
+        "Player %v plays with %v more than once in\n%v",
+        [. l, r, toStr(League) ]
+      );
+    arr.push(evl[0], r);
+    if (!Rights[l]) evl[2] += 1;
+    Rights[l] = false;
+
+    evr = Evals[r];
+    if (arr.any(evr[0], \p -> return p == l;))
+      throw str.fmt(
+        "Player %v plays with %v more than once in\n%v",
+        [. r, l, toStr(League) ]
+      );
+    arr.push(evr[0], l);
+    evr[1] += 1;
+    if (Rights[r]) evr[2] += 1;
+    Rights[r] = true;
+  }
+
+  for (i, ev = Evals) if (arr.size(ev[0]) != Evals.size() - 1)
+    throw str.fmt(
+      "Expected that %v plays with %v players, but actualy plays with %v\n%v",
+      [. i, Evals.size() - 1, arr.size(ev[0]), ev[0]]
+    );
+
+  return Evals;
+};
+
+/// Adjust left-right matches (Modifies League).
+//: [ [[[. ii]]] | ]
+rightAdj = \League -> {
+  //: [ [[[. ii]]][i] | ]
+  rightAdj2 = \League, :arr Players -> {
+    while () {
+      Maxs = [[. 0, Players[0]]];
+      for (i, p = Players[1:]) {
+        mx = Maxs[0][1];
+        if (p > mx) {
+          Maxs.clear();
+          Maxs.push([.  i + 1, p]);
+        } else if (p == mx) {
+          Maxs.push([.  i + 1, p]);
+        }
+      }
+
+      for (max = Maxs) {
+        mx = max[1];
+        mins = []/[. ii]/;
+        for (i, p = Players) if (p < mx - 1)
+            mins.push([. i, p]);
+
+        if (!mins) return;
+
+        found = [false];
+        for (min = mins) {
+          search = [. min[0], max[0]];
+          for (J = League) {
+            for (m = J) if (m == search) {
+              t = m[0];
+              m[0] = m[1];
+              m[1] = t;
+              found! = true;
+              break;
+            }
+            if (found!) break;
+          }
+          if (found!) break;
+        }
+        if (!found) return;
+      }
+
+      for (i = 0:Players.size()) Players[i] = 0;
+      for (J = League) for (m = J) Players[m[1]] += 1;
+    }
+  };
+
+  Players = []/i/;  // [. nRigths]
+  for (i = 0:arr.size(League[0]) * 2) Players.push(0);
+  for (J = League[1:]) {
+    for (m = J) {
+      l = m[0];
+      r = m[1];
+
+      rl = Players[l];
+      rr = Players[r];
+      if (rl >= rr) {
+        Players[r] += 1;
+      } else {
+        m[0] = r;
+        m[1] = l;
+
+        Players[l] += 1;
+      }
+    }
+  }
+  rightAdj2(League, Players);
+};
+
+/// Adjusts duplicates and returns the difference between the most and the
+/// least duplicate. (League is modified).
+//: [ [[[. ii]]] | i]
+dupAdj = \:arr League -> {
+  sz = League.size();
+  Dups = arr.new(0, arr.size(League[0]) * 2);
+
+  // Modify Dups with news duplicates between 'Up' and 'Down'.
+  // Returns maximum duplicate gap in Dups and number of duplicates between
+  //   'Up' and 'Down'.
+  //: [ [i][[. ii]][[. ii]] | [. ii] ]
+  eval = \:arr Dups, Up, Down -> {
+    incr = [0];
+    for (m = Up) {
+      l = m[0];
+      r = m[1];
+      for (m = Down) {
+        if (m[0] == l) {
+          Dups[l] += 1;
+          incr! += 1;
+        }
+        if (m[1] == r) {
+          Dups[r] += 1;
+          incr! += 1;
+        }
+      }
+    }
+    max = [Dups[0]];
+    min = [max!];
+    for (d = Dups[1:]) {
+      if (d > max!) max! = d;
+      else if (d < min!) min! = d;
+    }
+
+    return [. max! - min!, incr!];
+  };
+
+  // Returns 'true' if ev1 is better than ev2.
+  //: [ [. ii][. ii] | b ]
+  better = \ev1, ev2 ->
+    return ev1[0] == ev2[0] ? ev1[1] < ev2[1] : ev1[0] < ev2[0];;
+
+  for (i = 0:sz - 1) {
+    ev = [eval(Dups.copy(), League[i], League[i + 1])];
+    for (j = i + 2:sz) {
+      ev2 = eval(Dups.copy(), League[i], League[j]);
+      if (better(ev2, ev!)) {
+        tmp = League[i + 1];
+        League[i + 1] = League[j];
+        League[j] = tmp;
+        ev! = ev2;
+      }
+    }
+    // Update Dups.
+    eval(Dups, League[i], League[i + 1]);
+  }
+
+  max = [Dups[0]];
+  min = [max!];
+  for (d = Dups[1:]) {
+    if (d > max!) max! = d;
+    else if (d < min!) min! = d;
+  }
+  return max! - min!;
+};
+

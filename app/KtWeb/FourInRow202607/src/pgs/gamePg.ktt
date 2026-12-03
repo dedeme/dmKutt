@@ -1,0 +1,39 @@
+// Copyright 27-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Play page.
+
+import "libdm/svrp";
+import "data/machineFactory";
+import "data/machine";
+import "data/player";
+import "data/board";
+import "db";
+import "cts";
+
+//: [{s}|s]
+process = \:dic Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      :arr Players = db.readPlayers();
+      Players.sort(\:player p1, :player p2 -> return p1.points > p2.points;);
+      return svrp.mk({
+        MchIds: arr.toJs(Players[:1], \:player p -> return js.wi(p.mid);)
+      });
+    }
+    "play": {
+      Mvs = arr.fromJs(Rq\Mvs, js.ri);
+      bd = board.fromMoves(Mvs);
+
+      mchId = js.ri(Rq\mchId);
+      :machine mch = machineFactory.toMachine(db.readMachine(mchId));
+      mv =mch.move(bd);
+
+      return svrp.mk({
+        mv: js.wi(mv)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

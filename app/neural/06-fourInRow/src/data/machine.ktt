@@ -1,0 +1,108 @@
+// Copyright 17-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Machine to play fourInRow.
+///
+/// A machine contains 42 'movement machines' from level 0 to 41.
+/// Each 'movement machine' contains 7 'binnet' machines from number 0 to
+/// 6. One for each move.
+
+import "libnn/binnet";
+import "board";
+import "nMch";
+
+(machine) [. ii[(binnet)] ];
+
+/// Constructor
+///   tm          : Time of creation.
+///   trainCounter: Count of trains made.
+///   Mchs        : One for each move 0 <= m <= 6
+//: (machine)
+new0 : tm, trainCounter, Mchs;
+
+/// Randomly constructor.
+/// (type: 42 inputs - 126 hidden - 0 layers - 0.8 ratio. values: 0.0, 0.5, 1.0).
+//: [ | (machine) ]
+new = \ -> {
+  Mchs = []/(binnet)/;
+  for (i = 0:7) Mchs.push(nMch.new());
+  return [. time.now(), 0, Mchs];
+};
+
+/// Constructor from JSONized 'binnet'
+/// (type: 42 inputs - 126 hidden - 0 layers - 0.8 ratio. values: 0.0, 0.5, 1.0).
+///   j: JSONized machine.
+//: [s|(machine)]
+newFrom = \j -> {
+  Mchs = []/(binnet)/;
+  for (i = 0:7) Mchs.push(binnet.fromJs(j));
+  return [. time.now(), 0, Mchs];
+};
+
+/// Serializes 'm'.
+//: [ (machine) | s ]
+toJs = \m -> return js.wa([
+    js.wi(m[tm]),
+    js.wi(m[trainCounter]),
+    arr.toJs(m[Mchs], binnet.toJs)
+  ]);;
+
+/// Restores JSONized 'machine'.
+//: [ s | (machine) ]
+fromJs = \j -> {
+  A = js.ra(j);
+
+  return [.
+    js.ri(A[tm]),
+    js.ri(A[trainCounter]),
+    arr.fromJs(A[Mchs], binnet.fromJs)
+  ];
+};
+
+/// Returns a movement [0-6]
+//: [ (machine)(board) | i ]
+move = \m, :board b -> {
+  Ms = m[Mchs];
+  Wins = []/i/;
+  Losses = []/i/;
+  Drawns = []/i/;
+  for (i = 0:7) if (b.canMove(i)) {
+    b2 = b.move(i);
+    if (b2.isWinner(i)) return i;
+    eval = binnet.predict(Ms[i], b.Mch)!;
+    ev = eval - 0.5;
+sys.println([eval, ev]);
+    if (ev > 0.33) Wins.push(i);
+    else if (ev < -0.33) Losses.push(i);
+    else Drawns.push(i);
+  }
+sys.println(Wins);
+sys.println(Drawns);
+sys.println(Losses);
+  winsSize = Wins.size();
+  drawnsSize = Drawns.size();
+  lossesSize = Losses.size();
+  return winsSize > 0
+    ? Wins[math.rndi(winsSize)]
+    : drawnsSize > 0
+      ? Drawns[math.rndi(drawnsSize)]
+      : Losses[math.rndi(lossesSize)]
+  ;
+};
+
+/// Trains with a game.
+///   m: Machine to train.
+///   Mvs: Game moves
+///   eval: White evaluation (1.0 -> white won, 0.0 -> white lost, 0.5 drawn).
+///   isWhite: 'true' if machine played with white discs.
+//: [ (machine)[i]fb | ]
+train = \m, Mvs, eval, isWhite -> {
+  Ms = m[Mchs];
+  bV = [ board.new() ];
+  for (mv = Mvs) {
+    :board b = bV!;
+    if (b.isWhite == isWhite)
+      binnet.trainExample(Ms[mv], b.Mch, isWhite ? [eval] : [1.0 - eval]);
+    bV! = b.move(mv);
+  }
+};

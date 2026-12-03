@@ -1,0 +1,48 @@
+// Copyright 08-Sep-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of dividends.
+
+import "data/qsv/qsv";
+import "data/div";
+
+/// Reads dividends from Bolsas y Mercados.
+/// Returns a tuple with the following values:
+///     [0] Array of dividends.
+///     [1] Array of warnings.
+///     [2] Error message. If it is not empty, the arrays are empty.
+///   codes: Dictionary {codes: nick} of selected companies.
+//: [{s}|[. [(div)][s]s]]
+readBym = \Codes -> {
+  rOp, err = qsv.rq({
+    rq: js.ws("div"),
+    sv: js.ws("BYM")
+  });
+  if (err != "")
+    return [. []/(div)/, []/s/, err];
+
+  R = js.ra(rOp!);
+  ok = js.rb(R[1]);
+  if (!ok)
+    return [. []/(div)/, []/s/, js.rs(R[0])];
+
+  DWs = js.ro(R[0]);
+  Ds = js.ra(DWs\Divs);
+  Ws = arr.fromJs(DWs\Ws, js.rs);
+  Divs = []/(div)/;
+  for (dJs = Ds) {
+    A = js.ra(dJs);
+    nickOp = dic.get(Codes, str.toLower(js.rs(A[0])));
+    if (!!nickOp) {
+      Divs.push(div.new(
+        nickOp!,
+        js.rs(A[1]),
+        js.rs(A[2]),
+        js.rf(A[3]),
+        0,
+        false
+      ));
+    }
+  }
+  return [. Divs, Ws, ""];
+};

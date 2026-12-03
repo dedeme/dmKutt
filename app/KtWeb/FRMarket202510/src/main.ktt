@@ -22,7 +22,7 @@ import "libmkt/model/uudd0";
 
 {
   help = """
-    Use MMarket [help | version | update | key rq]
+    Use FRMarket [help | version | update | key rq]
     where
       help     : Shows this message.
       version  : Shows program version.

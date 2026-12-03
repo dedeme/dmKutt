@@ -1,0 +1,89 @@
+// Copyright 21-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Evaluation table entry.
+
+import "upRs";
+import "../cts";
+
+/// Type of evaluation table entry.
+(evE) [. i(upRs)(upRs)];
+
+/// Constructor.
+///   times   : Number of historic evaluations
+///   eval    : Last evaluation.
+///   avg     : Evaluation average.
+//: [. i(upRs)(upRs)]
+new : times, eval, avg;
+
+/// Constructor for first time.
+///   lst    : Last evaluation.
+//: [(upRs)|(evE)]
+newFirst = \lst -> return new(1, lst, lst);;
+
+/// Constructor from previous evaluation.
+///   previous: Previous evE.
+///   lst     : Last evaluation.
+//: [(evE)(upRs)|(evE)]
+newUpdate = \previous, :upRs lst -> {
+  t0 = previous[times];
+  t1i = t0 >= cts.evalDays ? t0 : t0 + 1;
+  t1 = math.itof(t1i);
+  t = t1 - 1.0;
+
+  :upRs a = previous[avg];
+  :upRs navg = upRs.new(
+    (a.sales * t + lst.sales) / t1,
+    (a.real * t + lst.real) / t1,
+    (a.acc * t + lst.acc) / t1,
+    (a.ref * t + lst.ref) / t1,
+    (a.prof * t + lst.prof) / t1,
+    (a.rfProf * t + lst.rfProf) / t1
+  );
+
+  return new(t1i, lst, navg);
+};
+
+/// Constructor replacing previous evaluation.
+///   previous: Previous evE.
+///   lst     : Last evaluation.
+//: [(evE)(upRs)|(evE)]
+newReplace = \previous, :upRs lst -> {
+  ti = previous[times];
+  t = math.itof(ti);
+  :upRs e = previous[eval];
+  :upRs a = previous[avg];
+  :upRs navg = upRs.new(
+    (a.sales * t - e.sales + lst.sales) / t,
+    (a.real * t - e.real + lst.real) / t,
+    (a.acc * t - e.acc + lst.acc) / t,
+    (a.ref * t - e.ref + lst.ref) / t,
+    (a.prof * t - e.prof + lst.prof) / t,
+    (a.rfProf * t - e.rfProf + lst.rfProf) / t
+  );
+  return new(ti, lst, navg);
+};
+
+//: [(evE)|s]
+toJs = \o -> return js.wa([
+    js.wi(o[times]),
+    upRs.toJs(o[eval]),
+    upRs.toJs(o[avg])
+  ]);;
+
+/// Serialization to send to javascript client
+//: [(evE)|s]
+toJsClient = \o -> return js.wa([
+    upRs.toJsClient(o[eval]),
+    upRs.toJsClient(o[avg])
+  ]);;
+
+//: [s|(evE)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return new(
+    js.ri(A[times]),
+    upRs.fromJs(A[eval]),
+    upRs.fromJs(A[avg])
+  );
+};

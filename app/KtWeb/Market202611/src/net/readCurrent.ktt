@@ -1,0 +1,36 @@
+// Copyright 23-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of companies quotes when market is open.
+
+import "data/qsvs";
+import "data/qsv/qsv";
+import "data/qsv/currentQ";
+import "current/bmania";
+import "current/bym";
+import "current/iberb";
+
+/// Current servers.
+BMANIA, BYM, IBERB =:;
+
+/// Return Result [. serverId, quotes].
+/// When server can not be read, 'quotes' is an empty array.
+//: [|[. [[. s[(currentQ)]]]s]]
+run = \ -> {
+  :qsv sv = qsvs.getCurrent();
+  QsOp, err = runServer(sv.id);
+  if (err != "") return [. []/[. s[(currentQ)]]/, err];
+
+  return [. [[. sv.id, QsOp!]], ""];
+};
+
+/// Return Result 'quotes'.
+/// When server can not be read, 'quotes' is an empty array.
+/// Server read is: BYM or IBERB.
+//: [s|[. [[(currentQ)]]s]]
+runServer = \svId -> return switch(svId) {
+    BMANIA: bmania.pageInfo();
+    BYM: bym.pageInfo();
+    IBERB: iberb.pageInfo();
+    default: [. []/[(currentQ)]/, "'" + svId + "' server not found"];
+  };;

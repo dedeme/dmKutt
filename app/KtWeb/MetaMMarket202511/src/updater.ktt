@@ -66,7 +66,7 @@ run = \ -> {
     );
 
     Params = fns.ixToParams(md.id, i);
-    Orders = strategy.open(md, qts, md.refs(qts.Closes, Params))[stRs.Orders];
+    Orders = strategy.open(qts, md.refs(qts.Closes, Params))[stRs.Orders];
     Models.push(mmodel.new(md.id, e, Orders));
   }
   Models.sort(\:mmodel m1, :mmodel m2 -> return m1.weight > m2.weight;);
@@ -202,7 +202,7 @@ runCurrent = \:arr Cos, :quotes qts, :arr AllMds -> {
         w = m.weight;
         Nicks = {}/b/;
         for (:order o = m.Orders)
-          if (o.type == mkCts.orderBuy) Nicks.put(o.nick, true);
+          if (o.type == order.buy) Nicks.put(o.nick, true);
           else Nicks.remove(o.nick);
         for (c = Nicks.keys()) Ws[c] += w;
       }
@@ -263,7 +263,7 @@ runHistoric =  \:arr Cos, :quotes qts, :arr AllMds -> {
             price = Opens[idt][ico];
             stocks = math.ftoi(mkCts.bet / price);
             Portfolio.push(pfEntry.new(o.co, stocks, price, price));
-            Orders.push(order.new(date, o.co, mkCts.orderBuy, stocks, price));
+            Orders.push(order.new(date, o.co, order.buy, stocks, price));
             cashV! -= broker.buy(stocks, price);
           }
 
@@ -275,7 +275,7 @@ runHistoric =  \:arr Cos, :quotes qts, :arr AllMds -> {
               ico = Cos.index(\c -> return c == o.co;);
               price = Opens[idt][ico];
               income = broker.sell(e.stocks, price);
-              Orders.push(order.new(date, o.co, mkCts.orderSell, e.stocks, price));
+              Orders.push(order.new(date, o.co, order.sell, e.stocks, price));
               cashV! += income;
 
               cost = broker.buy(e.stocks, e.price);
@@ -316,7 +316,7 @@ runHistoric =  \:arr Cos, :quotes qts, :arr AllMds -> {
             \:order o -> return o.date <= date;
           );
           for (:order o = Os)
-            if (o.type == mkCts.orderBuy) Nicks.put(o.nick, true);
+            if (o.type == order.buy) Nicks.put(o.nick, true);
             else Nicks.remove(o.nick);
           for (c = Nicks.keys()) Ws[c] += w;
         }

@@ -1,0 +1,13 @@
+// Copyright 06-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "periodic";
+
+/// All tests.
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> return
+  periodic.tests()
+;;

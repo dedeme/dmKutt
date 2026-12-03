@@ -77,8 +77,8 @@ refs = \:arr Closes, :arr Params -> {
   IsSolds = arr.new(false, ncos);
   :arr Refs = arr.map(Closes[0], \cl -> return cl * stripDown;);
 
-  Refs2 = Refs.copy();
-  AllRefs = arr.new(Refs2, ndates);
+  AllRefs = []/[f]/;
+  AllRefs.push(Refs.copy());
   for (idate = 1:ndates) {
     :arr ClosesR = Closes.get(idate);
     :arr OldCloses = idate >= idays ? Closes.get(idate - idays) : Closes.get(0);
@@ -108,7 +108,7 @@ refs = \:arr Closes, :arr Params -> {
         }
       }
     }
-    AllRefs.set(idate, Refs.copy());
+    AllRefs.push(Refs.copy());
   }
   return AllRefs;
 };

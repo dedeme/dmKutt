@@ -148,7 +148,7 @@ strat = \mdId, Params -> {
         );
 
         arr.push(
-          resultsTb[1], order.new(today, nick, mkCts.orderSell, stocks, op)
+          resultsTb[1], order.new(today, nick, order.sell, stocks, op)
         );
       };
 
@@ -189,7 +189,7 @@ strat = \mdId, Params -> {
         inv.cash -= cost;
         maxBuysV! -= 1;
 
-        arr.push(resultsTb[1], order.new(today, nick, mkCts.orderBuy, stocks, op));
+        arr.push(resultsTb[1], order.new(today, nick, order.buy, stocks, op));
       }
 
       // sales
@@ -239,7 +239,7 @@ strat = \mdId, Params -> {
 
   // Market data
   :arr Refs = md.refs(qts.Closes, Params);
-  :stRs rs = strategy.open(md, qts, Refs);
+  :stRs rs = strategy.open(qts, Refs);
 
   // FRMarket data
   :arr CoDates = qts.Dates;

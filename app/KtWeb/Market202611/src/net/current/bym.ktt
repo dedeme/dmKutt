@@ -1,0 +1,106 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Current data from BMANIA.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/currentQ";
+
+_
+url = "https://www.bolsasymercados.es/es/bme-exchange/mercados-y-cotizaciones/acciones/mercado-continuo.html";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), currentQ.aToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.bym(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Reads current stock values from 'Mercado continuo'.
+/// Returns [. error, []] or ["", [[stocksValues]]]
+//: [|[. [[(currentQ)]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.bym(url);
+  if (err != "") return [. []/[(currentQ)]/, err];
+  :str html = htmlOp!;
+
+  start = html.index("<tbody>");
+  if (start == -1)
+    return [. []/[(currentQ)]/, "Page start not found"];
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[(currentQ)]/, "Page end '</tbody>' not found"];
+
+  Qs = []/(currentQ)/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("<tr>", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEnd = html.indexFrom("</tr>", trStart);
+    if (trEnd == -1 | trEnd > end) {
+      break;
+    }
+    trEndV! = trEnd;
+
+    // CODE
+
+    codeStart = html.indexFrom("/ficha.", trStart);
+    if (codeStart == -1 | codeStart > trEnd) {
+      continue;
+    }
+    codeEnd = html.indexFrom('.html', codeStart);
+    if (codeEnd == -1 | codeEnd > trEnd) {
+      continue;
+    }
+    code = html[codeStart + 7:codeEnd];
+
+    // CLOSE
+
+    closeStart0 = html.indexFrom("<td ", codeEnd);
+    if (closeStart0 == -1 | closeStart0 > trEnd) {
+      continue;
+    }
+    closeStart = html.indexFrom(">", closeStart0);
+    if (closeStart == -1 | closeStart > trEnd) {
+      continue;
+    }
+    closeEnd = html.indexFrom("<", closeStart);
+    if (closeEnd == -1 | closeEnd > trEnd) {
+      continue;
+    }
+    closeS = html[closeStart + 1:closeEnd];
+    closeOp = math.fromIso(closeS);
+    if (!closeOp) arr.push(closeOp, -1.0);
+    close = closeOp! <= 0.0 ? -1.0 : closeOp!;
+
+    Qs.push(currentQ.new(code, close));
+  }
+
+  return [. [Qs], ""];
+};
+

@@ -1,0 +1,24 @@
+// Copyright 14-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Gecko session id table.
+
+import "cts";
+
+_
+//: [|s]
+fpath = \ -> return file.cat(
+    cts.dataPath(), ["geckoSsId.tb"]
+  );;
+
+/// Initializes table.
+//: [|]
+init = \ -> if (!file.exists(fpath())) write("1");;
+
+/// Write session id
+//: [s|]
+write = \sessionId -> file.write(fpath(), sessionId);;
+
+/// Read sessionId
+//: [|s]
+read = \ -> return file.read(fpath());;

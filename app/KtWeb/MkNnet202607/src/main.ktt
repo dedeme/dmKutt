@@ -1,0 +1,68 @@
+// Copyright 03-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Management of market neural net.
+
+import "libdm/svrp";
+import "libdm/log";
+import "cts";
+import "db";
+import "updater";
+import "tests";
+import "pgs/mainPg";
+import "pgs/summaryPg";
+import "pgs/groupPg";
+import "pgs/accPg";
+import "pgs/chartsPg";
+import "pgs/historicPg";
+import "pgs/cosPg";
+
+{
+  help = """
+    Use MkNnet [help | version | init | test | update | key rq]
+    where
+      help     : Shows this message.
+      version  : Shows program version.
+      init     : Initializes program.
+                 Must be called only the first time that the program is run.
+      test     : Runs tests.
+      update   : Updates data.
+      key rq   : Requests 'rq' with 'key'. (Sent by browser)
+    """;
+
+  log.init(file.cat(cts.dataPath(), ["log.tb"]), 100);
+
+  :arr Args = sys.args();
+
+  if (Args.size() == 1) {
+    switch (Args[0]) {
+      "version": sys.println(cts.version);
+      "init": db.init();
+      "update": updater.run();
+      "test": tests.run();
+      default: sys.println(help);
+    }
+    return;
+  }
+
+  if (Args.size() != 2) {
+    sys.println(help);
+    return;
+  }
+
+  key = Args[0];
+  svrp.init(key);
+
+  :dic Rq = js.ro(Args[1]);
+  source = js.rs(Rq\source);
+  sys.print(switch(source) {
+    "MainPg": mainPg.process(Rq);
+    "SummaryPg": summaryPg.process(Rq);
+    "GroupPg": groupPg.process(Rq);
+    "AccPg": accPg.process(Rq);
+    "ChartsPg": chartsPg.process(Rq);
+    "HistoricPg": historicPg.process(Rq);
+    "CosPg": cosPg.process(Rq);
+    default: throw([]/s/, "Value of source (" + source + ") is not valid");
+  });
+}

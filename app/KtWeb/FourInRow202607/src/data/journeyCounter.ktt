@@ -1,0 +1,27 @@
+// Copyright 11-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Counter season-journey
+
+(journeyCounter) [. ii];
+
+/// Constructor.
+//: (journeyCounter)
+new : season, journey;
+
+/// Serializes 'v'.
+//: [ (journeyCounter) | s ]
+toJs = \v -> return js.wa([
+    js.wi(v[season]),
+    js.wi(v[journey])
+  ]);;
+
+/// Restores JSONized 'journeyCounter'.
+//: [ s | (journeyCounter) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.ri(A[season]),
+    js.ri(A[journey])
+  ];
+};

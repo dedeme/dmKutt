@@ -1,0 +1,31 @@
+// Copyright 14-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Player data
+
+import "player";
+import "machine";
+import "machineFactory";
+import "cts";
+
+(leaguePlayer|A) [. (player)(machineFactory|A)(machine|A)];
+
+/// Constructor.
+///   p: Player.
+///   mf: Machine factory.
+///   m : Machine.
+//: (leaguePlayer|A)
+new : p, mf, m;
+
+/// Returns sorted 'Players' of a type. Players are sorted from better to worse.
+///   type   : Type to select the Players.
+///   Players: Array of several types of players.
+//: [[(leaguePlayer|A)]s|[(leaguePlayer|A)]]
+sort = \Players, type -> {
+  return arr.filter(
+    Players,
+    \pm -> return pm[mf][machineFactory.type] == type;
+  ).sort(
+    \p1, p2 -> return p1[p][player.points] > p2[p][player.points];
+  );
+};

@@ -1,0 +1,109 @@
+// Copyright 21-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Html Readers from urls.
+/// NOTE: Reading operations can not be done in parallel!!!.
+
+import "libgecko/gecko";
+import "libgecko/data";
+import "db/geckoSsIdTb";
+
+/// Open gecko session.
+///   RETURN: error or "".
+//: [|s]
+open = \ -> {
+  ssId = geckoSsIdTb.read();
+  rpOp, err = gecko.openSession(ssId);
+  if (!rpOp) return err;
+  newId = rpOp!;
+  if (newId != ssId) geckoSsIdTb.write(newId);
+  return "";
+};
+
+/// Common reading.
+///   url: Url to read.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [s|[. [s]s]]
+common = \url -> {
+  {
+    err = open();
+    if (err != "") return [. []/s/, err];
+  } {
+    err = gecko.go(url);
+    if (err != "") return [. []/s/, err];
+  }
+  sys.sleep(200);
+  return data.source();
+};
+
+/// Waiting reading.
+///   url: Url to read.
+///   tm : Time in milleseconds.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [si|[. [s]s]]
+wait = \url, tm -> {
+  {
+    err = open();
+    if (err != "") return [. []/s/, err];
+  } {
+    err = gecko.go(url);
+    if (err != "") return [. []/s/, err];
+  }
+  sys.sleep(tm);
+  return data.source();
+};
+
+/// Bym reader.
+///   url: Url to read.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [s|[. [s]s]]
+bym = \url -> {
+
+  {
+    err = open();
+    if (err != "") return [. []/s/, err];
+  } {
+    err = gecko.go(url);
+    if (err != "") return [. []/s/, err];
+  }
+
+  tm = time.now();
+  while () {
+    if (time.now() - tm > 30000) break;
+    ht, err = data.source();
+    if (err != "") return [. []/s/, err];
+    if (str.index(ht!, "Loading...") == -1) return [. ht, err];
+    sys.sleep(500);
+  }
+  return [. []/s/, "Time out reading bym"];
+};
+
+/// Elesp reader.
+///   url: Url to read.
+///   RETURNS: [. [], error] or [. [html], ""]
+//: [s|[. [s]s]]
+elesp = \url -> {
+
+  {
+    err = open();
+    if (err != "") return [. []/s/, err];
+  } {
+    err = gecko.go(url);
+    if (err != "") return [. []/s/, err];
+  }
+
+  tm = time.now();
+  while () {
+    if (time.now() - tm > 30000) break;
+    ht, err = data.source();
+    if (err != "") return [. []/s/, err];
+    if (str.index(ht!, "\"copyright\"") != -1) {
+      sys.sleep(1000);
+      ht, err = data.source();
+      if (err != "") return [. []/s/, err];
+      return [. ht, err];
+    }
+    sys.sleep(500);
+  }
+  return [. []/s/, "Time out reading bym"];
+};

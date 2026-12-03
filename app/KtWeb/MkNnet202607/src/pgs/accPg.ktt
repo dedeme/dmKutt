@@ -1,0 +1,59 @@
+// Copyright 12-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Accounting page.
+
+import "libdm/svrp";
+import "db/inv/creationTb";
+import "db/inv/operationsDb";
+import "db/inv/pendingTb";
+import "data/operation";
+import "data/operations";
+import "cts";
+import "net";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      type = js.rs(Rq\type);
+      nInputs = js.ri(Rq\nInputs);
+      inv = js.ri(Rq\inv);
+
+      year = time.now().toStr()[:4];
+
+      creationDate = creationTb.read(type, nInputs, inv);
+      :operations opsTb = operationsDb.read(type, nInputs, inv, year);
+      :arr Pendings = pendingTb.read(type, nInputs, inv);
+
+      days, profits = opsTb.results(creationDate);
+      icash = switch(inv) {
+        0: cts.initialCash0;
+        1: cts.initialCash1;
+        2: cts.bet * math.itof(cts.nDaysOutput);
+        3: 2.0 * cts.bet * math.itof(cts.nDaysOutput);
+        default: throw ([]/f/, str.fmt("Investor %v not found.", [.inv]));
+      };
+      profitsPerc = profits * math.itof(days) / (icash * 365.0);
+
+      Buys = []/s/;
+      Sales = []/[ .si]/;
+      for (:operation o = Pendings)
+        if (o.isSale) Sales.push([.
+            o.nick,
+            cts.nDaysOutput - net.quotesAfterDate(o.date)
+          ]);
+        else Buys.push(o.nick);
+
+      return svrp.mk({
+        creationDate: js.ws(creationDate),
+        profits: js.wf(profits),
+        profitsPerc: js.wf(profitsPerc),
+        Buys: Buys.toJs(js.ws),
+        Sales: Sales.toJs(\P -> return js.wa([js.ws(P[0]), js.wi(P[1])]);)
+      });
+    }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

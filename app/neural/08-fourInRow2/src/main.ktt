@@ -1,0 +1,38 @@
+// Copyright 30-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "tests";
+import "db";
+import "play";
+import "league";
+
+{
+  help = """
+    Use fourInRow <option>
+    Where option is:
+      init: Create data base. This process must be finished manually.
+      test: Make tests.
+      league: Run league.
+      stop: Stop league
+      play0: Play with black discs.
+      play1: Play with white discs.
+    For example:
+      fourInRow test
+  """;
+
+  :arr Args = sys.args();
+  if (Args.size() != 1) {
+    sys.print(help);
+    return;
+  }
+
+  switch (Args[0]) {
+    "init": db.init();
+    "test": tests.run();
+    "league": league.run();
+    "stop": db.setStop(true);
+    "play0": play.game(false);
+    "play1": play.game(true);
+    default: throw "Unknown option '" + Args[0] + "'";
+  }
+}

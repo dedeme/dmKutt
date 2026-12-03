@@ -9,26 +9,43 @@ import "qsv/svs/bsmks";
 import "qsv/svs/bym";
 import "qsv/svs/eleco";
 import "qsv/svs/exp";
+import "qsv/svs/elesp";
 import "qsv/svs/iberb";
 import "qsv/svs/inves";
 import "qsv/svs/pcbolsa";
 import "qsv/svs/mwatch";
 import "qsv/svs/yahoo";
+import "db/currentServerTb";
+
+List = []/(qsv)/;
 
 /// Returns an array with registered quotes servers.
 //: [|[(qsv)]]
-list = \-> return [
-    bmania.new(),
-    bsmks.new(),
-    bym.new(),
-    eleco.new(),
-    exp.new(),
-    iberb.new(),
-    inves.new(),
-    mwatch.new(),
-    pcbolsa.new(),
-    yahoo.new()
-  ];;
+list = \-> {
+  if (!List)
+    List.cat([
+      bmania.new(),
+      bsmks.new(),
+      bym.new(),
+      eleco.new(),
+      elesp.new(),
+      exp.new(),
+      iberb.new(),
+      inves.new(),
+      mwatch.new(),
+      pcbolsa.new(),
+      yahoo.new()
+    ]);
+  return List;
+};
+
+/// Returns an array with identifiers of server which reads current quotes.
+//: [|[s]]
+currentServers = \ ->
+  return arr.map(
+    arr.filter(list(), \:qsv sv -> return sv.withCurrent != qsv.undef;),
+    \:qsv sv -> return sv.id;
+  );;
 
 /// Returns the server with identifier 'id' (Option).
 //: [s|[(qsv)]]
@@ -39,4 +56,4 @@ get = \id -> {
 
 /// Returns the currents quotes active server.
 //: [|(qsv)]
-getCurrent = \-> return bym.new();;
+getCurrent = \-> return get(currentServerTb.read())!;;

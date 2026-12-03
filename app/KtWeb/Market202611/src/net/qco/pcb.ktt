@@ -1,0 +1,101 @@
+// Copyright 29-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company card from BSMKS.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/qco";
+
+_
+url0 = "https://pcbolsa.com/Cotizacion/{code}";
+
+_
+//: [s|s]
+url = \code -> return str.replace(url0, "{code}", code);;
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  code = js.rs(Rq\data);
+  return switch (get) {
+    "url": rp.value(js.ws(url(code)));
+    "page": html(code);
+    "result": rp.fromRs(pageInfo(code), qco.cwToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [s|s]
+html = \code -> {
+   htmlOp, err = hreaders.common(url(code));
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [s|[. [[. (qco)[s]]]s]]
+pageInfo = \code -> {
+  htmlOp, err = hreaders.common(url(code));
+  if (err != "") return [. []/[. (qco)[s]]/, err];
+  :str html = htmlOp!;
+
+  //: [ s | [. [[. if]]s] ]
+  readValue = \label -> {
+    ix1a = html.index(label);
+    if (ix1a == -1) return [. []/[. if]/, "Label '" + label + "' not found"];
+
+    ix1b = html.indexFrom('">', ix1a + str.len(label));
+    if (ix1b == -1) return [. []/[. if]/, "Start field '" + label + "' not found"];
+
+    ix2 = html.indexFrom("<",ix1b + 2);
+    if (ix2 == -1) return [. []/[. if]/, "End field '" + label + "' not found"];
+
+    qOp = math.fromIso(html[ix1b + 2:ix2]);
+    if (!qOp) return [. []/[. if]/, "Bad number in '" + label + "'"];
+
+    return [. [[. ix2 + 1, qOp!]], ""];
+  };
+
+  Ws = []/s/;
+
+  closeV = [-1.0];
+  IxCloseOp, err1 = readValue('CajaCotizaUltGraficoId');
+  if (err1 != "") Ws.push(err1);
+  else closeV! = IxCloseOp![1];
+
+
+  openV = [-1.0];
+  IxOpenOp, err2 = readValue("CajaOpenVerGraficoId");
+  if (err2 != "") Ws.push(err2);
+  else openV! = IxOpenOp![1];
+
+  maxV = [-1.0];
+  IxMaxOp, err3 = readValue('CajaMaxGraficoId');
+  if (err3 != "") Ws.push(err3);
+  else maxV! = IxMaxOp![1];
+
+  minV = [-1.0];
+  IxMinOp, err4 = readValue('CajaMinGraficoId');
+  if (err4 != "") Ws.push(err4);
+  else minV! = IxMinOp![1];
+
+  volV = [-1.0];
+  IxVolOp, err5 = readValue('CajaVolGraficoId');
+  if (err5 != "") Ws.push(err5);
+  else volV! = IxVolOp![1];
+
+  return [. [[. qco.new(openV!, closeV!, maxV!, minV!, volV!), Ws]], ""];
+};

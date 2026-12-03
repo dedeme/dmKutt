@@ -1,0 +1,182 @@
+// Copyright 22-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Daily data from BYM.
+
+import "test2/rp";
+import "../hreaders";
+import "data/qsv/dailyQ";
+
+_
+url = "https://www.bolsasymercados.es/es/bme-exchange/mercados-y-cotizaciones/acciones/mercado-continuo.html";
+
+/// Executes tests and returns a JSON object of the following types:
+///     {"error": (js.s) "Mesage"} -> An error happend.
+///     {"value": (js.s) "url"} -> If 'get' is 'url'
+///     {"value": (js.s) "html"} -> if 'get' is 'page'.
+///     {"value": (js.s) "Page data"} -> if 'get' is 'result'.
+///   rq: b64 JSON object with at least the next field:
+///         'get' of type 's' -> Indicates data requested:
+///                              'url', 'page' or 'result'.
+///   RETURN: Response made for module 'rp'.
+//: [{s}|s]
+exec = \Rq -> {
+  get = js.rs(Rq\get);
+  return switch (get) {
+    "url": rp.value(js.ws(url));
+    "page": html();
+    "result": rp.fromRs(pageInfo(), dailyQ.awToJs);
+    default: rp.error(str.fmt(
+        "Expected 'url', 'page' or 'result', found '%v'", [. get]
+      ));
+  };
+};
+
+_
+//: [|s]
+html = \ -> {
+   htmlOp, err = hreaders.bym(url);
+   if (err != "") return rp.error(err);
+   return rp.value(js.ws(htmlOp!));
+};
+
+/// Returns Result [. [[. [quotes], [warnings]]], s]
+//: [|[. [[. [(dailyQ)][s]]]s]]
+pageInfo = \ -> {
+  htmlOp, err = hreaders.bym(url);
+  if (err != "") return [. []/[. [(dailyQ)][s]]/, err];
+  :str html = htmlOp!;
+
+  start = html.indexFrom("<tbody>", 0);
+  if (start == -1)
+    return [. []/[. [(dailyQ)][s]]/, "Page start not found"];
+  end = html.indexFrom("</tbody>", start);
+  if (end == -1)
+    return [. []/[. [(dailyQ)][s]]/, "Page end '</tbody>' not found"];
+
+  Qs = []/(dailyQ)/;
+  Ws = []/s/;
+  trEndV = [start];
+  while () {
+    trStart = html.indexFrom("<tr>", trEndV!);
+    if (trStart == -1 | trStart > end) break;
+
+    trEnd = html.indexFrom("</tr>", trStart);
+    if (trEnd == -1 | trEnd > end) {
+      Ws.push("End of row '</tr>' not found");
+      break;
+    }
+    trEndV! = trEnd;
+
+    // CODE
+
+    codeStart = html.indexFrom("/ficha.", trStart);
+    if (codeStart == -1 | codeStart > trEnd) {
+      Ws.push("Code start not found\n" + html[trStart:trStart + 100]);
+      continue;
+    }
+    codeEnd = html.indexFrom('.html', codeStart);
+    if (codeEnd == -1 | codeEnd > trEnd) {
+      Ws.push("Code end not found");
+      continue;
+    }
+    code = html[codeStart + 7:codeEnd];
+
+    // CLOSE
+
+    closeStart0 = html.indexFrom("<td ", codeEnd);
+    if (closeStart0 == -1 | closeStart0 > trEnd) {
+      Ws.push(code + ": Close start (1) '<td ' not found");
+      continue;
+    }
+    closeStart = html.indexFrom(">", closeStart0);
+    if (closeStart == -1 | closeStart > trEnd) {
+      Ws.push(code + ": Close start (2) '>' not found");
+      continue;
+    }
+    closeEnd = html.indexFrom("<", closeStart);
+    if (closeEnd == -1 | closeEnd > trEnd) {
+      Ws.push(code + ": Close end '<' not found");
+      continue;
+    }
+    closeS = html[closeStart + 1:closeEnd];
+    closeOp = math.fromIso(closeS);
+    if (!closeOp) arr.push(closeOp, -1.0);
+    close = closeOp! <= 0.0 ? -1.0 : closeOp!;
+
+    // MAXIMUM
+
+    maxStart0 = html.indexFrom("<td ", closeEnd);
+    if (maxStart0 == -1 | maxStart0 > trEnd) {
+      Ws.push(code + ": Maximum start (1) '<td ' not found");
+      continue;
+    }
+    maxStart1 = html.indexFrom("<td ", maxStart0 + 4);
+    if (maxStart1 == -1 | maxStart1 > trEnd) {
+      Ws.push(code + ": Maximum start (2) '<td ' not found");
+      continue;
+    }
+    maxStart = html.indexFrom(">", maxStart1);
+    if (maxStart == -1 | maxStart > trEnd) {
+      Ws.push(code + ": Maximum start (3) '>' not found");
+      continue;
+    }
+    maxEnd = html.indexFrom("<", maxStart);
+    if (maxEnd == -1 | maxEnd > trEnd) {
+      Ws.push(code + ": Maximum end '<' not found");
+      continue;
+    }
+    maxS = html[maxStart + 1:maxEnd];
+    maxOp = math.fromIso(maxS);
+    if (!maxOp) arr.push(maxOp, -1.0);
+    max = maxOp! <= 0.0 ? -1.0 : maxOp!;
+
+    // MINIMUM
+
+    minStart0 = html.indexFrom("<td ", maxEnd);
+    if (minStart0 == -1 | minStart0 > trEnd) {
+      Ws.push(code + ": Minimum start (1) '<td ' not found");
+      continue;
+    }
+    minStart = html.indexFrom(">", minStart0);
+    if (minStart == -1 | minStart > trEnd) {
+      Ws.push(code + ": Minimum start (2) '>' not found");
+      continue;
+    }
+    minEnd = html.indexFrom("<", minStart);
+    if (minEnd == -1 | minEnd > trEnd) {
+      Ws.push(code + ": Minimum end '<' not found");
+      continue;
+    }
+    minS = html[minStart + 1:minEnd];
+    minOp = math.fromIso(minS);
+    if (!minOp) arr.push(minOp, -1.0);
+    min = minOp! <= 0.0 ? -1.0 : minOp!;
+
+    // VOLUME
+
+    volStart0 = html.indexFrom("<td ", minEnd);
+    if (volStart0 == -1 | volStart0 > trEnd) {
+      Ws.push(code + ": Volume start (1) '<td ' not found");
+      continue;
+    }
+    volStart = html.indexFrom(">", volStart0);
+    if (volStart == -1 | volStart > trEnd) {
+      Ws.push(code + ": Volume start (2) '>' not found");
+      continue;
+    }
+    volEnd = html.indexFrom("<", volStart);
+    if (volEnd == -1 | volEnd > trEnd) {
+      Ws.push(code + ": Volume end '<' not found");
+      continue;
+    }
+    volS = html[volStart + 1:volEnd];
+    volOp = math.fromIso(volS);
+    if (!volOp) arr.push(volOp, -1.0);
+    vol = volOp! <= 0.0 ? -1.0 : volOp!;
+
+    Qs.push(dailyQ.new(code, -1.0, close, max, min, vol));
+  }
+
+  return [. [[. Qs, Ws]], ""];
+};

@@ -1,0 +1,173 @@
+// Copyright 16-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/fail";
+import "data/mval";
+import "data/dval";
+import "data/pval";
+import "fns";
+
+_
+//: [|[s]]
+dirs = \ -> return [
+    "/home/deme/.dmKuttApp/KutPost/MarketModels/ranks",
+    "/home/deme/.dmKutApp/KutPost/MarketModelsK/ranks",
+    "/home/deme/.dmNkutApp/KutPost/MarketModelsN/ranks"
+  ];;
+
+_
+//: [|[s]]
+types = \ -> return ["accs", "prices", "refs"];;
+
+_
+//: [|[s]]
+calculations = \ -> return ["average", "crrAverage", "deviation", "price"];;
+
+_
+//: [|[s]]
+periods = \ -> return ["daily", "weekly", "monthly"];;
+
+_
+//: [ssss|s]
+mkFail = \dir, type, calculation, msg -> return
+  file.cat(
+    file.base(file.parent(dir)),
+    [file.base(dir), type, calculation]
+  ) + ": "  + msg
+;;
+
+// Read file.
+// Returns {period: {date: {model: [. parameterIndex, ([profits]|[])] }}}
+_
+//: [sss|[(pval)]]
+read = \dir, type, calculation ->
+  return arr.fromJs(
+    file.read(file.cat(dir, [type, calculation])),
+    pval.fromJs
+  );;
+
+_
+//: [ssss|[(fail)]]
+check = \dir1, dir2, type, calculation -> {
+  //: [s|s]
+  mkF1 = \msg -> return mkFail(dir1, type, calculation, msg);;
+  //: [s|s]
+  mkF2 = \msg -> return mkFail(dir2, type, calculation, msg);;
+
+  Periods = periods();
+  periodsSize = arr.size(Periods);
+
+  :arr Data1 = read(dir1, type, calculation);
+  if (Data1.size() != periodsSize) return [fail.new2(
+    mkF1("Wrong numbers of periods"),
+    fns.foundExp(
+      sys.toStr(Data1.map(\:pval p -> return p.period;)),
+      sys.toStr(Periods)
+    )
+  )];
+  :arr Data2 = read(dir2, type, calculation);
+  if (Data2.size() != periodsSize) return [fail.new2(
+    mkF1("Wrong numbers of periods"),
+    fns.foundExp(
+      sys.toStr(Data2.map(\:pval p -> return p.period;)),
+      sys.toStr(Periods)
+    )
+  )];
+
+  Fails = []/(fail)/;
+  for (p = Periods) {
+    //: [s|s]
+    mkFp1 = \msg -> return mkF1("(" + p + ") " + msg);;
+    //: [s|s]
+    mkFp2 = \msg -> return mkF2("(" + p + ") " + msg);;
+    //: [sss|s]
+    mkPath = \dir, type, calculation -> return file.cat(
+      file.base(file.parent(dir)),
+      [file.base(dir), type, calculation]
+    ) + "(" + p + ")";;
+    //: [s|s]
+    mkFvs = \msg -> return mkPath(dir1, type, calculation) + " vs\n" +
+      mkPath(dir2, type, calculation) + ":\n" + msg
+    ;;
+
+    per1Op = Data1.find(\:pval pv -> return pv.period == p;);
+    if (!per1Op) return [fail.new(mkFp1(p + " data are missing"))];
+    :pval per1 = per1Op!;
+    per2Op = Data2.find(\:pval pv -> return pv.period == p;);
+    if (!per2Op) return [fail.new(mkFp2(p + " data are missing"))];
+    :pval per2 = per2Op!;
+
+    :arr Dvalues1 = per1.dvalues;
+    Dvalues1.sort(\:dval d1, :dval d2 -> return d1.date < d2.date;);
+    :arr Dvalues2 = per2.dvalues;
+    Dvalues2.sort(\:dval d1, :dval d2 -> return d1.date < d2.date;);
+
+    if (Dvalues1.size() != Dvalues2.size())
+      Fails.push(fail.new2(
+        mkFvs("Wrong number of dates"),
+        sys.toStr(Dvalues2) + "\n--------\n" + sys.toStr(Dvalues2)
+      ));
+
+    :arr Dates1 = Dvalues1.map(\:dval d -> return d.date;);
+    :arr Dates2 = Dvalues2.map(\:dval d -> return d.date;);
+    if (Dates1 != Dates2)
+      Fails.push(fail.new2(
+        mkFvs("Dates does not match"),
+        sys.toStr(Dates1) + "\n--------\n" + sys.toStr(Dates2)
+      ));
+
+    RankTp = [. Dvalues1.peek()[dval.mvalues], Dvalues2.peek()[dval.mvalues]];
+    d = Dates1.peek();
+
+    //: [sss|s]
+    mkPath2 = \dir, type, calculation -> return file.cat(
+      file.base(file.parent(dir)),
+      [file.base(dir), type, calculation]
+    ) + "(" + p + ")[" + d + "]";;
+    //: [s|s]
+    mkFvs2 = \msg -> return mkPath2(dir1, type, calculation) + " vs\n" +
+      mkPath2(dir2, type, calculation) + ":\n" + msg
+    ;;
+
+    :arr Mvalues1, :arr Mvalues2 = RankTp;
+    arr.sort(Mvalues1, \:mval m1, :mval m2 -> return m1.md < m2.md;);
+    arr.sort(Mvalues2, \:mval m1, :mval m2 -> return m1.md < m2.md;);
+    :arr Modules1 = Mvalues1.map(\:mval m -> return m.md;);
+    :arr Modules2 = Mvalues2.map(\:mval m -> return m.md;);
+
+    if (arr.size(Mvalues1) != arr.size(Mvalues2))
+      Fails.push(fail.new2(
+        mkFvs2("Wrong number of models"),
+        sys.toStr(Mvalues1) + "\n--------\n" + sys.toStr(Mvalues2)
+      ));
+    if (Modules1 != Modules2)
+      Fails.push(fail.new2(
+        mkFvs2("Models does not match"),
+        sys.toStr(Modules1) + "\n--------\n" + sys.toStr(Modules2)
+      ));
+
+    for (MvalsTp = Mvalues1.zip(Mvalues2)) {
+      :mval Mvals1, :mval Mvals2 = MvalsTp;
+      if (Mvals1 != Mvals2)
+        Fails.push(fail.new2(
+          mkFvs2("Values of " + Mvals1.md + " does not match"),
+          sys.toStr(Mvals1) + "\n--------\n" + sys.toStr(Mvals2)
+        ));
+    }
+  }
+
+  return Fails;
+};
+
+/// Makes tests.
+//: [|[(fail)]]
+tests = \ -> {
+  Dirs = dirs();
+  dirsSize = arr.size(Dirs);
+  Fails = []/(fail)/;
+  for (i = 0 : dirsSize - 1) for (j = i + 1 : dirsSize)
+  for (type = types()) for (calculation = calculations())
+    Fails.cat(check(Dirs[i], Dirs[j], type, calculation));
+
+  return Fails;
+};

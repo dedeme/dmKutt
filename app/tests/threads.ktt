@@ -4,9 +4,9 @@ th3 = \-> {
   sys.println("in th3");
   th = thread.start(\-> {
     sys.println("previous to exec");
-    rs = sys.exec("kutt", ["threads", "delay"]);
+    rs = sys.cmd("kutt", ["threads", "delay"]);
     sys.println("after exec");
-    sys.test(rs, 0);
+    sys.test(rs, [.[""],""]);
   });
   sys.sleep(50);
   sys.println("previous to join");
@@ -59,4 +59,5 @@ th1 = \-> {
     sys.test(file.read("tmp.txt"), "End delay");
     file.del("tmp.txt");
   }
+  sys.println("Test ok");
 }

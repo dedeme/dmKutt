@@ -1,0 +1,51 @@
+// Copyright 21-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Home page.
+
+import "libdm/svrp";
+import "libdm/log";
+import "libdm/ext";
+import "db";
+
+//: [{s}|s]
+process = \Rq -> {
+  rq = js.rs(Rq\rq);
+  switch (rq) {
+    "idata": {
+      R = sys.cmd2("ps", ["-x"]);
+      isActiveApp = str.index(
+        R!,
+        "Market start"
+      ) != -1;
+      isActiveGecko = str.index(
+        R!,
+        "geckodriver"
+      ) != -1;
+      return svrp.mk({
+          isActiveApp: js.wb(isActiveApp),
+          isActiveGecko: js.wb(isActiveGecko)
+        });
+    }
+    "restartGecko": {
+      :arr Procs = ext.ps();
+      ProcOp = Procs.find(\P -> return P[2] == "geckodriver";);
+      if (!ProcOp) {
+        log.error("PID of server 'geckodriver' not found.");
+      } else {
+        Proc = ProcOp!;
+        sys.cmd("kill", [Proc[0]]);
+      }
+
+      return svrp.mkEmpty();
+    }
+    "getLog": return svrp.mk({
+        Log: log.readJs()
+      });
+    "resetLog": {
+        log.reset();
+        return svrp.mkEmpty();
+      }
+    default: throw "Value of rq (" + rq + ") is not valid";
+  }
+};

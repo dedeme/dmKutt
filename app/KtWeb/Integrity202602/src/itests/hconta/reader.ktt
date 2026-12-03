@@ -1,0 +1,27 @@
+// Copyright 26-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of accounting tables.
+
+import "data/hSubgroup";
+import "data/hAcc";
+import "data/hSubacc";
+import "data/diaryEntry";
+import "data/hYear";
+
+// Path ot year.tb files.
+hcontaPath = "/dm/KtWeb/dmcgi/Hconta";
+
+/// Returns year tables list (with .tb extension), sorted from before to
+/// after.
+//: [|[s]]
+fyears = \ -> {
+  L = arr.filter(file.dir(hcontaPath), \f -> return f[0] == "2";);
+  L.sort(\f1, f2 -> return f1 < f2;);
+  return L;
+};
+
+/// Returns data of one year.
+//: [s|(hYear)]
+readYear = \fyear ->
+  return hYear.fromJs(file.read(file.cat(hcontaPath, [fyear])));;

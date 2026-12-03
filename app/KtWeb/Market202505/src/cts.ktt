@@ -18,6 +18,9 @@ dataPath = \ -> return file.cat(svrp.dataRoot, [appName]);;
 /// Number of quotes used to calculate companies volume.
 quotesVolume = 60;
 
+/// Number of years to keep fixed incomes data.
+keepIncomesYears = 10;
+
 // Server --------------------------------------------------------------------
 
 /// Server configuration stopped
@@ -31,7 +34,7 @@ serverSelected = 2;
 
 /// Companies excluded of ibex.
 //: [|[s]]
-ibexExcluded = \ -> return ["GRF", "PUIG", "ANE"];;
+ibexExcluded = \ -> return ["ANE"];;
 
 /// me nick.
 meNick = "<ME>";

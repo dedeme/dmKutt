@@ -1,0 +1,24 @@
+// Copyright 18-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Quotes server.
+
+/// Quotes server type.
+(qsv) [. ssiii];
+
+/// Server states
+/// Values for 'withCurrent', 'withDaily' and 'withHistoric'.
+active, inactive, undef =;
+
+/// Constructor.
+///   id           : Server identifier.
+///   name         : Server name.
+///   withCurrent  : If server can read current 'ticks'.
+///                  ('active', 'inactive' or 'undef')
+///   withDaily    : If server can read daily quotes.
+///                  ('active', 'inactive' or 'undef')
+///   withHistoric : If server can read historic quotes.
+///                  ('active', 'inactive' or 'undef')
+/// \s,s,i,i,i -> <qsv>
+//: [. ssiii]
+new : id, name, withCurrent, withDaily, withHistoric;

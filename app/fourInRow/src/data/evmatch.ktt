@@ -1,0 +1,36 @@
+// Copyright 11-Oct-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Evaluation and Mach moves.
+
+(evmatch) [. [i]f];
+
+/// Constructor.
+///   Mvs: Match moves.
+///   ev : Match evaluation.(1.0, 0.5 or 0.0).
+//: (evmatch)
+new : Mvs, ev;
+
+/// Serializes 'em'.
+//: [ (evmatch) | s ]
+toJs = \em -> return js.wa([
+    arr.toJs(em[Mvs], js.wi),
+    js.wf(em[ev])
+  ]);;
+
+/// Restores JSONized 'evmatch'.
+//: [ s | (evmatch) ]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    arr.fromJs(A[Mvs], js.ri),
+    js.rf(A[ev])
+  ];
+};
+
+/// Adds 'evmatch' to array if it is not duplicated.
+//: [[(evmatch)](evmatch)|]
+add = \:arr Ems, em -> {
+  Ms = em[Mvs];
+  if (!Ems.any(\em2 -> return em2[Mvs] == Ms;)) Ems.push(em);
+};

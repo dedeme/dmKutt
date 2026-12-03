@@ -1,0 +1,22 @@
+// Copyright 18-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+// Ranking date value
+
+import "mval";
+
+(dval) [. s[(mval)]];
+
+
+//: (dval)
+new : date, mvalues;
+
+//: [s|(dval)]
+fromJs = \j -> {
+  A = js.ra(j);
+  return [.
+    js.rs(A[date]),
+    arr.fromJs(A[mvalues], mval.fromJs)
+  ];
+};
+

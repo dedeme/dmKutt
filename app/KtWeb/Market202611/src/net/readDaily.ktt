@@ -1,0 +1,50 @@
+// Copyright 23-May-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Reader of companies daily quotes after market is close.
+
+import "data/qsv/dailyQ";
+import "daily/bym";
+import "daily/elesp";
+import "daily/pcb";
+
+/// Daily servers.
+BYM, PCB, ELESP =:;
+
+/// Return [serveIds, [quotes, quotes, quotes], warnings]>
+/// Each quotes came from a server.
+/// When server can not be read, 'quotes' is an empty array.
+//: [|[. [. sss] [. [(dailyQ)][(dailyQ)][(dailyQ)]] [s]]]
+run = \ -> {
+  Ws = []/s/;
+  Svs = [BYM, PCB, ELESP];
+  QQs = []/[(dailyQ)]/;
+  for (sv = Svs) {
+    Qs, Warnings = runServer(sv);
+    QQs.push(Qs);
+    Ws.cat(Warnings);
+  }
+  return [. [. Svs[0], Svs[1], Svs[2]], [. QQs[0], QQs[1], QQs[2]], Ws];
+};
+
+/// Read quotes from server.
+/// Returns [quotes, warnings]
+/// When server can not be read, 'quotes' is an empty array.
+//: [s|[. [(dailyQ)][s]]]
+runServer = \svId -> {
+  // Generates a return value integrating warnings and errors.
+  //: [ [. [[. [(dailyQ)][s]]]s] | [. [(dailyQ)][s]] ]
+  fmt = \Rs -> {
+    QWsOp, err = Rs;
+    if (err != "") return [. []/(dailyQ)/, [err]];
+    return QWsOp!;
+  };
+
+  return switch(svId) {
+    BYM: fmt(bym.pageInfo());
+    ELESP: fmt(elesp.pageInfo());
+    PCB: fmt(pcb.pageInfo());
+    default: [. []/(dailyQ)/, ["'" + svId + "' server not found"]];
+  };
+};
+

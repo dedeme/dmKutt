@@ -1,0 +1,144 @@
+// Copyright 07-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libnn/binnet";
+
+{
+//  /*
+{
+  sys.println("1 LAYER, 4 ROWS");
+  // Demo on XOR
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(2, 4, 1, 0, 0.8);
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+//  /*
+{
+  sys.println("(train2) 1 LAYER, 4 ROWS");
+  // Demo on XOR
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(2, 4, 1, 0, 0.8);
+  nn.train2(Data, 10000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+
+//*//*
+{
+  sys.println("\n1 LAYER, 8 ROWS");
+  // Demo on XOR
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(2, 8, 1, 0, 0.8);
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+/*
+{
+  sys.println("\n2 LAYER, 4 ROWS");
+  // Demo on XOR
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(2, 4, 1, 1, 0.2);
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*//*
+{
+  sys.println("\n2 LAYER, 8 ROWS");
+  // Demo on XOR
+  Data = [
+    { X: [0.0, 0.0], Y: [0.0] },
+    { X: [0.0, 1.0], Y: [1.0] },
+    { X: [1.0, 0.0], Y: [1.0] },
+    { X: [1.0, 1.0], Y: [0.0] }
+  ];
+
+  t0 = time.now();
+  nn = binnet.new(2, 8, 1, 1, 0.2);
+  nn.train(Data, 10000, 2000);
+  t = time.now() - t0;
+
+  // Test
+  sys.println("Predictions (close to 0 or 1):");
+  for (D = Data) {
+    out = nn.predict(D\X)[0];
+    sys.println(str.fmt(
+      "%v -> %v (%v)",
+      [. D\X, math.toLocale(out, 4), math.toLocale(out, 0)]
+    ));
+  }
+  sys.println(str.fmt("Time: %v", [. t]));
+}
+*/
+}
